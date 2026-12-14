@@ -1,0 +1,88 @@
+{% load static %}<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>{% block title %}Research Case Management{% endblock %} — Thinkaastra RCIRS</title>
+  <link rel="icon" href="{% static 'favicon.svg' %}" type="image/svg+xml">
+  <link rel="stylesheet" href="{% static 'vendor/css/bootstrap.min.css' %}">
+  <link rel="stylesheet" href="{% static 'css/app.css' %}">
+</head>
+<body class="app-shell" hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>
+
+<nav class="topbar navbar navbar-expand-lg" data-bs-theme="dark">
+  <div class="container-fluid">
+    <a class="navbar-brand d-flex align-items-center gap-2" href="{% url 'cases:list' %}">
+      <svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><rect width="26" height="26" rx="6" fill="#14b8a6"/><path d="M7 8h12M7 13h12M7 18h8" stroke="#0f172a" stroke-width="2" stroke-linecap="round"/></svg>
+      <span class="brand-text">Research Case Manager</span>
+    </a>
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#topnav" aria-controls="topnav" aria-expanded="false" aria-label="Toggle navigation">
+      <span class="navbar-toggler-icon"></span>
+    </button>
+    <div class="collapse navbar-collapse" id="topnav">
+      {% if user.is_authenticated %}
+      <ul class="navbar-nav me-auto">
+        <li class="nav-item"><a class="nav-link" href="{% url 'cases:list' %}">Workspace</a></li>
+        <li class="nav-item"><a class="nav-link" href="{% url 'dashboard:home' %}">Dashboard</a></li>
+        {% if user.can_manage_taxonomy %}
+        <li class="nav-item"><a class="nav-link" href="{% url 'cases:taxonomy_home' %}">Taxonomy</a></li>
+        {% endif %}
+        {% if user.can_manage_users %}
+        <li class="nav-item"><a class="nav-link" href="{% url 'accounts:user_list' %}">Users</a></li>
+        {% endif %}
+      </ul>
+      <ul class="navbar-nav">
+        {% if user.can_export %}
+        <li class="nav-item"><a class="btn btn-sm btn-accent me-lg-2 mt-2 mt-lg-0" href="{% url 'dashboard:home' %}"><span class="bi">◧</span> Intelligence</a></li>
+        {% endif %}
+        <li class="nav-item"><a class="btn btn-sm btn-accent me-lg-2 mt-2 mt-lg-0" href="{% url 'cases:create' %}">+ New Case</a></li>
+        <li class="nav-item dropdown">
+          <a class="nav-link dropdown-toggle" href="#" data-bs-toggle="dropdown" aria-expanded="false">
+            {{ user.username }}
+            <span class="badge role-badge">{{ user.get_role_display }}</span>
+          </a>
+          <ul class="dropdown-menu dropdown-menu-end">
+            <li><span class="dropdown-item-text small text-muted">Signed in as {{ user.username }}</span></li>
+            <li><hr class="dropdown-divider"></li>
+            <li>
+              <form method="post" action="{% url 'accounts:logout' %}">
+                {% csrf_token %}
+                <button type="submit" class="dropdown-item">Log out</button>
+              </form>
+            </li>
+          </ul>
+        </li>
+      </ul>
+      {% endif %}
+    </div>
+  </div>
+</nav>
+
+{% if messages %}
+<div class="message-stack container-fluid px-3">
+  {% for message in messages %}
+  <div class="alert alert-sm alert-{{ message.tags|default:'info' }} alert-dismissible fade show mb-1" role="alert">
+    {{ message }}
+    <button type="button" class="btn-close btn-sm" data-bs-dismiss="alert" aria-label="Close"></button>
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
+
+<main class="app-main">
+  {% block content %}{% endblock %}
+</main>
+
+<footer class="app-footer">
+  <span>Research Case Management &amp; Intelligence Platform — Thinkaastra Research Center for Integrated Research Sciences</span>
+  <span class="text-muted">Prototype · synthetic data only</span>
+</footer>
+
+<script src="{% static 'vendor/js/bootstrap.bundle.min.js' %}" defer></script>
+<script src="{% static 'vendor/js/htmx.min.js' %}" defer></script>
+<script src="{% static 'js/app.js' %}" defer></script>
+<script src="{% static 'vendor/js/alpine-csp.min.js' %}" defer></script>
+{% block extra_js %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,123 @@
+{% extends "base.html" %}
+{% block title %}Taxonomy{% endblock %}
+{% block content %}
+<div class="container py-4 taxonomy-page">
+  <h1 class="h4 mb-1">Classification taxonomy</h1>
+  <p class="text-muted small">Researcher and administrator area. Themes, constructs and variables defined here feed the case registration form, filters and dashboard.</p>
+
+  <div class="row g-3">
+    <div class="col-lg-6">
+      <div class="card shadow-sm h-100">
+        <div class="card-header d-flex justify-content-between align-items-center">
+          <span>Research themes</span>
+          <a class="btn btn-sm btn-outline-primary" href="{% url 'cases:taxonomy_add' 'theme' %}">+ Add</a>
+        </div>
+        <table class="table table-sm mb-0 align-middle">
+          <thead><tr><th>Name</th><th>Cases</th><th></th></tr></thead>
+          <tbody>
+            {% for theme in themes %}
+            <tr>
+              <td>{{ theme.name }}{% if theme.description %}<div class="small text-muted">{{ theme.description }}</div>{% endif %}</td>
+              <td>{{ theme.n_cases }}</td>
+              <td class="text-end text-nowrap">
+                <a class="btn btn-sm btn-outline-secondary" href="{% url 'cases:taxonomy_edit' 'theme' theme.pk %}">Edit</a>
+                <form method="post" action="{% url 'cases:taxonomy_delete' 'theme' theme.pk %}" class="d-inline" onsubmit="">
+                  {% csrf_token %}<button class="btn btn-sm btn-outline-danger">Delete</button>
+                </form>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="col-lg-6">
+      <div class="card shadow-sm h-100">
+        <div class="card-header d-flex justify-content-between align-items-center">
+          <span>Psychological constructs (controlled tags)</span>
+          <a class="btn btn-sm btn-outline-primary" href="{% url 'cases:taxonomy_add' 'construct' %}">+ Add</a>
+        </div>
+        <table class="table table-sm mb-0 align-middle">
+          <thead><tr><th>Name</th><th>Cases</th><th></th></tr></thead>
+          <tbody>
+            {% for construct in constructs %}
+            <tr>
+              <td>{{ construct.name }}</td>
+              <td>{{ construct.n_cases }}</td>
+              <td class="text-end text-nowrap">
+                <a class="btn btn-sm btn-outline-secondary" href="{% url 'cases:taxonomy_edit' 'construct' construct.pk %}">Edit</a>
+                <form method="post" action="{% url 'cases:taxonomy_delete' 'construct' construct.pk %}" class="d-inline">
+                  {% csrf_token %}<button class="btn btn-sm btn-outline-danger">Delete</button>
+                </form>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="col-lg-6">
+      <div class="card shadow-sm h-100">
+        <div class="card-header d-flex justify-content-between align-items-center">
+          <span>Variables (developmental, social, cognitive)</span>
+          <a class="btn btn-sm btn-outline-primary" href="{% url 'cases:taxonomy_add' 'variable' %}">+ Add</a>
+        </div>
+        <table class="table table-sm mb-0 align-middle">
+          <thead><tr><th>Name</th><th>Type</th><th>Values</th><th>Active</th><th></th></tr></thead>
+          <tbody>
+            {% for variable in variables %}
+            <tr>
+              <td>{{ variable.name }}</td>
+              <td><span class="badge bg-secondary-subtle text-secondary-emphasis">{{ variable.get_variable_type_display }}</span></td>
+              <td>{{ variable.n_cases }}</td>
+              <td>{% if variable.is_active %}Yes{% else %}<span class="text-muted">No</span>{% endif %}</td>
+              <td class="text-end text-nowrap">
+                <a class="btn btn-sm btn-outline-secondary" href="{% url 'cases:taxonomy_edit' 'variable' variable.pk %}">Edit</a>
+                <form method="post" action="{% url 'cases:taxonomy_delete' 'variable' variable.pk %}" class="d-inline">
+                  {% csrf_token %}<button class="btn btn-sm btn-outline-danger">Delete</button>
+                </form>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="col-lg-6">
+      <div class="card shadow-sm h-100">
+        <div class="card-header">Free tags</div>
+        <div class="card-body tag-cloud">
+          {% for tag in tags %}
+          <span class="chip">{{ tag.name }} <span class="count-badge">{{ tag.n_cases }}</span>
+            <form method="post" action="{% url 'cases:taxonomy_delete' 'tag' tag.pk %}" class="d-inline">
+              {% csrf_token %}<button class="btn btn-sm btn-link text-danger p-0" title="Delete tag">×</button>
+            </form>
+          </span>
+          {% empty %}<span class="text-muted small">No tags yet.</span>{% endfor %}
+        </div>
+      </div>
+    </div>
+
+    <div class="col-lg-6" id="collections">
+      <div class="card shadow-sm h-100">
+        <div class="card-header">Collections (nested)</div>
+        <div class="card-body">
+          <ul class="collection-tree">
+            {% include "cases/_collections_tree.html" with nodes=collections %}
+          </ul>
+          <form method="post" action="{% url 'cases:collection_create' %}" class="row g-2 mt-2">
+            {% csrf_token %}
+            <input type="hidden" name="next" value="{% url 'cases:taxonomy_home' %}">
+            <div class="col-6">{{ collection_form.name }}</div>
+            <div class="col-4">{{ collection_form.parent }}</div>
+            <div class="col-2"><button type="submit" class="btn btn-sm btn-outline-primary w-100">Add</button></div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

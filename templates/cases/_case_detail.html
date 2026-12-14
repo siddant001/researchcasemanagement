@@ -1,0 +1,112 @@
+<div class="detail-inner" id="case-detail-{{ case.pk }}">
+  <div class="detail-header d-flex justify-content-between align-items-start">
+    <div>
+      <div class="mono detail-case-id">{{ case.case_id }}</div>
+      <h2 class="h5 mb-1">{{ case.title }}</h2>
+      <span class="badge status-{{ case.status|lower }}">{{ case.get_status_display }}</span>
+      {% if case.validated_by %}
+      <span class="small text-muted">validated by {{ case.validated_by.username }} on {{ case.validated_at|date:"d M Y H:i" }}</span>
+      {% endif %}
+    </div>
+    <div class="d-flex flex-column gap-1">
+      {% if can_edit %}
+      <a class="btn btn-sm btn-outline-primary" href="{% url 'cases:edit' case.pk %}">Edit</a>
+      {% endif %}
+      {% if can_delete %}
+      <button class="btn btn-sm btn-outline-danger" hx-post="{% url 'cases:delete' case.pk %}" hx-confirm="Soft-delete case {{ case.case_id }}? Only administrators can recover it from the database.">Delete</button>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="detail-fields">
+    <h3 class="detail-heading">Record details</h3>
+    <div class="field-grid">
+      <div class="field"><span class="field-label">Age band</span><span>{{ case.get_age_group_display }}</span></div>
+      <div class="field"><span class="field-label">Record date</span><span>{{ case.record_year }}-{{ case.record_month|stringformat:"02d" }}</span></div>
+      <div class="field"><span class="field-label">Source type</span><span>{{ case.get_source_type_display }}</span></div>
+      <div class="field"><span class="field-label">Setting</span><span>{{ case.get_setting_display }}</span></div>
+      <div class="field"><span class="field-label">Consent</span><span>{{ case.get_consent_status_display }}</span></div>
+      <div class="field"><span class="field-label">Registered by</span><span>{{ case.created_by.username }} · {{ case.created_at|date:"d M Y H:i" }}</span></div>
+    </div>
+    <h3 class="detail-heading">Summary</h3>
+    <p class="detail-summary">{{ case.summary }}</p>
+    {% if case.documentation_notes %}
+    <h3 class="detail-heading">Documentation notes</h3>
+    <p class="detail-summary">{{ case.documentation_notes }}</p>
+    {% endif %}
+  </div>
+
+  <div class="detail-classification">
+    <h3 class="detail-heading">Classification</h3>
+    <div class="field-grid">
+      <div class="field"><span class="field-label">Themes</span>
+        <span class="chip-stack">{% for t in case.themes.all %}<span class="chip chip-theme">{{ t.name }}</span>{% empty %}<span class="text-muted small">none</span>{% endfor %}</span>
+      </div>
+      <div class="field"><span class="field-label">Constructs</span>
+        <span class="chip-stack">{% for c in case.constructs.all %}<span class="chip chip-construct">{{ c.name }}</span>{% empty %}<span class="text-muted small">none</span>{% endfor %}</span>
+      </div>
+      <div class="field"><span class="field-label">Tags</span>
+        <span class="chip-stack">{% for t in case.tags.all %}<span class="chip">{{ t.name }}</span>{% empty %}<span class="text-muted small">none</span>{% endfor %}</span>
+      </div>
+      <div class="field"><span class="field-label">Collections</span>
+        <span class="chip-stack">{% for c in case.collections.all %}<span class="chip chip-collection">{{ c }}</span>{% empty %}<span class="text-muted small">none</span>{% endfor %}</span>
+      </div>
+    </div>
+    {% if variable_values %}
+    <table class="table table-sm variables-table mt-2 mb-0">
+      <thead><tr><th>Variable</th><th>Value</th></tr></thead>
+      <tbody>
+        {% for value in variable_values %}
+        <tr><td>{{ value.definition.name }}</td><td>{{ value.display_value|default:"—" }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% endif %}
+  </div>
+
+  <div class="detail-workflow">
+    <h3 class="detail-heading">Validation workflow</h3>
+    {% if is_owner and case.status == "DRAFT" or case.status == "RETURNED" and is_owner %}
+    <form hx-post="{% url 'cases:submit' case.pk %}" hx-target="#right-pane" hx-swap="innerHTML">
+      <button type="submit" class="btn btn-sm btn-primary">Submit for validation</button>
+      <span class="form-text small">Sends this record to researchers for review.</span>
+    </form>
+    {% endif %}
+    {% if can_validate and case.status == "SUBMITTED" %}
+    <div class="d-flex gap-2 mt-1">
+      <button class="btn btn-sm btn-success" hx-post="{% url 'cases:validate' case.pk %}" hx-target="#right-pane" hx-swap="innerHTML" hx-confirm="Validate case {{ case.case_id }}? All its classifications will be recorded as human-validated.">Validate</button>
+      <button class="btn btn-sm btn-outline-danger" type="button" data-bs-toggle="collapse" data-bs-target="#return-form" aria-expanded="false" aria-controls="return-form">Return…</button>
+    </div>
+    <div class="collapse mt-2" id="return-form">
+      <form hx-post="{% url 'cases:return' case.pk %}" hx-target="#right-pane" hx-swap="innerHTML">
+        <textarea name="comment" class="form-control form-control-sm" rows="2" placeholder="Why is this being returned? (required)" required></textarea>
+        <button type="submit" class="btn btn-sm btn-danger mt-1">Return for revision</button>
+      </form>
+    </div>
+    {% endif %}
+    {% if validation_records %}
+    <ul class="record-list mt-2">
+      {% for record in validation_records %}
+      <li>
+        <span class="badge {% if record.decision == 'VALIDATED' %}bg-success-subtle text-success-emphasis{% else %}bg-danger-subtle text-danger-emphasis{% endif %}">{{ record.get_decision_display }}</span>
+        by {{ record.validator.username }} · {{ record.created_at|date:"d M Y H:i" }}
+        {% if record.comment %}<div class="small text-muted">“{{ record.comment }}”</div>{% endif %}
+      </li>
+      {% endfor %}
+    </ul>
+    {% endif %}
+  </div>
+
+  {% include "cases/_notes_section.html" %}
+
+  <div class="detail-history">
+    <h3 class="detail-heading">Change history</h3>
+    <ul class="record-list">
+      {% for entry in history_entries %}
+      <li>
+        <span class="small">{{ entry.get_history_type_display }} by {{ entry.history_user.username|default:"system" }} · {{ entry.history_date|date:"d M Y H:i" }}</span>
+      </li>
+      {% empty %}<li class="small text-muted">No recorded changes yet.</li>{% endfor %}
+    </ul>
+  </div>
+</div>

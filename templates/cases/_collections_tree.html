@@ -1,0 +1,14 @@
+{% for node in nodes %}
+<li>
+  <a hx-get="{% url 'cases:list' %}?collection={{ node.obj.pk }}" hx-target="#middle-pane-content" hx-push-url="true"
+     href="{% url 'cases:list' %}?collection={{ node.obj.pk }}">
+    <svg width="12" height="12" viewBox="0 0 16 16" aria-hidden="true" class="me-1"><path d="M1 3.5A1.5 1.5 0 0 1 2.5 2h3l1.5 2h6.5A1.5 1.5 0 0 1 15 5.5v7A1.5 1.5 0 0 1 13.5 14h-11A1.5 1.5 0 0 1 1 12.5v-9z" fill="currentColor"/></svg>
+    {{ node.obj.name }}
+  </a>
+  {% if node.children %}
+  <ul class="collection-tree-sub">
+    {% include "cases/_collections_tree.html" with nodes=node.children %}
+  </ul>
+  {% endif %}
+</li>
+{% endfor %}

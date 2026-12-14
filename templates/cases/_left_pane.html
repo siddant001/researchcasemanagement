@@ -1,0 +1,81 @@
+{% load querystring %}
+<div class="left-pane-inner">
+
+  <div class="left-section">
+    <div class="left-heading d-flex justify-content-between align-items-center">
+      <span>Collections</span>
+      {% if user.can_manage_taxonomy %}<a class="small" href="{% url 'cases:taxonomy_home' %}#collections">manage</a>{% endif %}
+    </div>
+    <ul class="collection-tree">
+      {% include "cases/_collections_tree.html" with nodes=collection_tree %}
+    </ul>
+    {% if user.is_authenticated %}
+    <form method="post" action="{% url 'cases:collection_create' %}" class="collection-quick-add row g-1 mt-1">
+      {% csrf_token %}
+      <input type="hidden" name="next" value="{% url 'cases:list' %}">
+      <div class="col-8"><input type="text" name="name" class="form-control form-control-sm" placeholder="New collection…" aria-label="New collection name"></div>
+      <div class="col-4"><button type="submit" class="btn btn-sm btn-outline-secondary w-100">Add</button></div>
+    </form>
+    {% endif %}
+  </div>
+
+  <div class="left-section">
+    <div class="left-heading">Research themes</div>
+    <ul class="filter-list">
+      {% for theme in themes %}
+      <li>
+        <a hx-get="{% url 'cases:list' %}?theme={{ theme.pk }}" hx-target="#middle-pane-content" hx-push-url="true"
+           href="{% url 'cases:list' %}?theme={{ theme.pk }}" title="{{ theme.description }}">{{ theme.name }}</a>
+        <span class="count-badge">{{ theme.n }}</span>
+      </li>
+      {% empty %}<li class="text-muted small">No themes defined yet.</li>{% endfor %}
+    </ul>
+  </div>
+
+  <div class="left-section">
+    <div class="left-heading">Psychological constructs</div>
+    <ul class="filter-list">
+      {% for construct in constructs %}
+      <li>
+        <a hx-get="{% url 'cases:list' %}?construct={{ construct.pk }}" hx-target="#middle-pane-content" hx-push-url="true"
+           href="{% url 'cases:list' %}?construct={{ construct.pk }}">{{ construct.name }}</a>
+        <span class="count-badge">{{ construct.n }}</span>
+      </li>
+      {% empty %}<li class="text-muted small">No constructs defined yet.</li>{% endfor %}
+    </ul>
+  </div>
+
+  <div class="left-section">
+    <div class="left-heading">Tags</div>
+    <div class="tag-cloud">
+      {% for tag in tags %}
+      <a class="chip" hx-get="{% url 'cases:list' %}?tag={{ tag.pk }}" hx-target="#middle-pane-content" hx-push-url="true"
+         href="{% url 'cases:list' %}?tag={{ tag.pk }}">{{ tag.name }} <span class="count-badge">{{ tag.n }}</span></a>
+      {% empty %}<span class="text-muted small">No tags yet.</span>{% endfor %}
+    </div>
+  </div>
+
+  <div class="left-section">
+    <div class="left-heading">Saved searches</div>
+    <ul class="filter-list">
+      {% for search in saved_searches %}
+      <li class="saved-search-row">
+        <a href="{% url 'cases:list' %}?{{ search.filters|urlencode }}" class="saved-search-link">{{ search.name }}</a>
+        <form method="post" action="{% url 'cases:saved_search_delete' search.pk %}" class="d-inline">
+          {% csrf_token %}
+          <button type="submit" class="btn btn-sm btn-link text-danger p-0" title="Delete saved search" hx-confirm="Delete saved search '{{ search.name }}'?">×</button>
+        </form>
+      </li>
+      {% empty %}<li class="text-muted small">No saved searches yet.</li>{% endfor %}
+    </ul>
+    {% if applied_filters %}
+    <form method="post" action="{% url 'cases:saved_search_create' %}" class="saved-search-save row g-1 mt-1">
+      {% csrf_token %}
+      <input type="hidden" name="filters" value="{% qs_drop 'page' %}">
+      <div class="col-8"><input type="text" name="name" class="form-control form-control-sm" placeholder="Save current filters as…" aria-label="Saved search name"></div>
+      <div class="col-4"><button type="submit" class="btn btn-sm btn-outline-secondary w-100">Save</button></div>
+    </form>
+    {% endif %}
+  </div>
+
+</div>

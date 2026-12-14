@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+{{ chart_data|json_script:"dashboard-data" }}
+<div class="container-fluid px-3 py-3 dashboard-page">
+  <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+    <div>
+      <h1 class="h4 mb-0">Research intelligence dashboard</h1>
+      <p class="text-muted small mb-0">Descriptive statistics only — no automated diagnosis or prediction.</p>
+    </div>
+    <div class="d-flex gap-2 align-items-center flex-wrap">
+      <div class="btn-group" role="group" aria-label="Record scope">
+        <a class="btn btn-sm {% if scope == 'validated' %}btn-accent{% else %}btn-outline-secondary{% endif %}"
+           href="{% url 'dashboard:home' %}?scope=validated">Validated only</a>
+        <a class="btn btn-sm {% if scope == 'all' %}btn-accent{% else %}btn-outline-secondary{% endif %}"
+           href="{% url 'dashboard:home' %}?scope=all">All visible records</a>
+      </div>
+      {% if user.can_export %}
+      <a class="btn btn-sm btn-outline-secondary" href="{% url 'dashboard:export_summary_csv' %}?scope={{ scope }}">Export summary CSV</a>
+      {% endif %}
+      <a class="btn btn-sm btn-outline-secondary" href="{% url 'dashboard:report' %}?scope={{ scope }}">Print report</a>
+    </div>
+  </div>
+
+  {% if scope == 'validated' %}
+  <p class="small text-muted">Scope: <strong>validated records only</strong> — the default for reporting. Switch to “All visible records” to include drafts, submitted and returned cases.</p>
+  {% else %}
+  <p class="small text-muted">Scope: <strong>all records you are allowed to see</strong>, including drafts and pending validations.</p>
+  {% endif %}
+
+  <div class="stat-cards row g-3 mb-3">
+    <div class="col-6 col-lg-2">
+      <div class="card stat-card"><div class="card-body"><div class="stat-number">{{ stats.total }}</div><div class="stat-label">Records in scope</div></div></div>
+    </div>
+    {% for status, count in stats.by_status|slice:":4" %}
+    <div class="col-6 col-lg-2">
+      <div class="card stat-card"><div class="card-body"><div class="stat-number">{{ count }}</div><div class="stat-label">{{ status|title }}</div></div></div>
+    </div>
+    {% endfor %}
+  </div>
+
+  <div class="row g-3 mb-3">
+    <div class="col-lg-6"><div class="card chart-card shadow-sm"><div class="card-body"><h2 class="h6">Records by theme</h2><canvas id="chart-themes" height="220" aria-label="Bar chart of records per theme" role="img"></canvas></div></div></div>
+    <div class="col-lg-6"><div class="card chart-card shadow-sm"><div class="card-body"><h2 class="h6">Records by construct</h2><canvas id="chart-constructs" height="220" aria-label="Bar chart of records per construct" role="img"></canvas></div></div></div>
+    <div class="col-lg-4"><div class="card chart-card shadow-sm"><div class="card-body"><h2 class="h6">Records by status</h2><canvas id="chart-status" height="240" aria-label="Doughnut chart of records per status" role="img"></canvas></div></div></div>
+    <div class="col-lg-8"><div class="card chart-card shadow-sm"><div class="card-body"><h2 class="h6">Records by month</h2><canvas id="chart-months" height="240" aria-label="Line chart of records per month" role="img"></canvas></div></div></div>
+  </div>
+
+  <div class="row g-3">
+    <div class="col-lg-4">
+      <div class="card shadow-sm">
+        <div class="card-header">Frequency — by theme</div>
+        <table class="table table-sm mb-0">
+          <thead><tr><th>Theme</th><th class="text-end">Count</th></tr></thead>
+          <tbody>
+            {% for label, count in stats.by_theme %}
+            <tr><td>{{ label }}</td><td class="text-end">{{ count }}</td></tr>
+            {% empty %}<tr><td colspan="2" class="text-muted">No data in scope.</td></tr>{% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    {% for variable in stats.variables %}
+    <div class="col-lg-4">
+      <div class="card shadow-sm">
+        <div class="card-header">
+          {{ variable.name }}
+          <span class="badge bg-secondary-subtle text-secondary-emphasis ms-1">{{ variable.kind_display }}</span>
+        </div>
+        {% if variable.kind == "CATEGORY" or variable.kind == "BOOLEAN" %}
+        <table class="table table-sm mb-0">
+          <thead><tr><th>Value</th><th class="text-end">Frequency</th></tr></thead>
+          <tbody>
+            {% for label, count in variable.rows %}
+            <tr><td>{{ label }}</td><td class="text-end">{{ count }}</td></tr>
+            {% empty %}<tr><td colspan="2" class="text-muted">No values recorded.</td></tr>{% endfor %}
+          </tbody>
+        </table>
+        {% else %}
+        <table class="table table-sm mb-0">
+          <tbody>
+            <tr><td>Count</td><td class="text-end">{{ variable.stats.count }}</td></tr>
+            <tr><td>Mean</td><td class="text-end">{{ variable.stats.mean|default_if_none:"—" }}</td></tr>
+            <tr><td>Median</td><td class="text-end">{{ variable.stats.median|default_if_none:"—" }}</td></tr>
+            <tr><td>Mode</td><td class="text-end">{{ variable.stats.mode|default_if_none:"—" }}</td></tr>
+            <tr><td>Std. deviation</td><td class="text-end">{{ variable.stats.std_dev|default_if_none:"—" }}</td></tr>
+            <tr><td>Min</td><td class="text-end">{{ variable.stats.min|default_if_none:"—" }}</td></tr>
+            <tr><td>Max</td><td class="text-end">{{ variable.stats.max|default_if_none:"—" }}</td></tr>
+          </tbody>
+        </table>
+        {% endif %}
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'vendor/js/chart.umd.js' %}" defer></script>
+<script src="{% static 'js/charts.js' %}" defer></script>
+{% endblock %}

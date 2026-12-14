@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+{% block title %}Printable report{% endblock %}
+{% block content %}
+<div class="container print-report py-4">
+  <div class="d-flex justify-content-between align-items-center mb-3 no-print">
+    <h1 class="h4 mb-0">Descriptive summary report</h1>
+    <div class="d-flex gap-2">
+      <button type="button" class="btn btn-sm btn-outline-secondary" id="print-button">Print</button>
+      <a class="btn btn-sm btn-outline-secondary" href="{% url 'dashboard:home' %}?scope={{ scope }}">Back to dashboard</a>
+    </div>
+  </div>
+
+  <div class="report-header mb-4">
+    <div><strong>Thinkaastra Research Center for Integrated Research Sciences</strong></div>
+    <div>Research Case Management &amp; Intelligence Platform — descriptive summary</div>
+    <div class="text-muted small">Generated {{ generated_at|date:"d F Y, H:i" }} · scope: {% if scope == "validated" %}validated records only{% else %}all records visible to the requesting user{% endif %}</div>
+  </div>
+
+  <section class="report-section">
+    <h2 class="h5">Overview</h2>
+    <p class="report-big">{{ stats.total }}</p>
+    <p class="text-muted">records in scope (synthetic demo data only in this prototype)</p>
+  </section>
+
+  <section class="report-section">
+    <h2 class="h5">Records by theme</h2>
+    <table class="table table-sm">
+      <thead><tr><th>Theme</th><th class="text-end">Count</th></tr></thead>
+      <tbody>
+        {% for label, count in stats.by_theme %}<tr><td>{{ label }}</td><td class="text-end">{{ count }}</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </section>
+
+  <section class="report-section">
+    <h2 class="h5">Records by construct</h2>
+    <table class="table table-sm">
+      <thead><tr><th>Construct</th><th class="text-end">Count</th></tr></thead>
+      <tbody>
+        {% for label, count in stats.by_construct %}<tr><td>{{ label }}</td><td class="text-end">{{ count }}</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </section>
+
+  <section class="report-section">
+    <h2 class="h5">Records by status</h2>
+    <table class="table table-sm">
+      <thead><tr><th>Status</th><th class="text-end">Count</th></tr></thead>
+      <tbody>
+        {% for label, count in stats.by_status %}<tr><td>{{ label|title }}</td><td class="text-end">{{ count }}</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </section>
+
+  <section class="report-section">
+    <h2 class="h5">Records by month</h2>
+    <table class="table table-sm">
+      <thead><tr><th>Month</th><th class="text-end">Count</th></tr></thead>
+      <tbody>
+        {% for label, count in stats.by_month %}<tr><td>{{ label }}</td><td class="text-end">{{ count }}</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </section>
+
+  {% for variable in stats.variables %}
+  <section class="report-section">
+    <h2 class="h5">Variable: {{ variable.name }} ({{ variable.kind_display }})</h2>
+    {% if variable.kind == "NUMBER" %}
+    <table class="table table-sm">
+      <thead><tr><th>Statistic</th><th class="text-end">Value</th></tr></thead>
+      <tbody>
+        <tr><td>Count</td><td class="text-end">{{ variable.stats.count }}</td></tr>
+        <tr><td>Mean</td><td class="text-end">{{ variable.stats.mean|default_if_none:"—" }}</td></tr>
+        <tr><td>Median</td><td class="text-end">{{ variable.stats.median|default_if_none:"—" }}</td></tr>
+        <tr><td>Mode</td><td class="text-end">{{ variable.stats.mode|default_if_none:"—" }}</td></tr>
+        <tr><td>Std. deviation</td><td class="text-end">{{ variable.stats.std_dev|default_if_none:"—" }}</td></tr>
+        <tr><td>Minimum</td><td class="text-end">{{ variable.stats.min|default_if_none:"—" }}</td></tr>
+        <tr><td>Maximum</td><td class="text-end">{{ variable.stats.max|default_if_none:"—" }}</td></tr>
+      </tbody>
+    </table>
+    {% else %}
+    <table class="table table-sm">
+      <thead><tr><th>Value</th><th class="text-end">Frequency</th></tr></thead>
+      <tbody>
+        {% for label, count in variable.rows %}<tr><td>{{ label }}</td><td class="text-end">{{ count }}</td></tr>{% endfor %}
+      </tbody>
+    </table>
+    {% endif %}
+  </section>
+  {% endfor %}
+
+  <p class="small text-muted mt-4">
+    These figures are descriptive summaries of anonymised, human-validated research records. They do not
+    constitute diagnosis, prediction or any automated interpretation.
+  </p>
+</div>
+{% endblock %}

@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Users{% endblock %}
+{% block content %}
+<div class="container py-4">
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h4 mb-0">User management</h1>
+    <a class="btn btn-accent" href="{% url 'accounts:user_create' %}">+ New user</a>
+  </div>
+  <p class="text-muted small">There is no public sign-up. Administrators create accounts and assign one of three roles.</p>
+  <div class="card shadow-sm">
+    <table class="table table-hover mb-0 align-middle">
+      <thead>
+        <tr><th>Username</th><th>Name</th><th>Role</th><th>Active</th><th>Last login</th><th></th></tr>
+      </thead>
+      <tbody>
+        {% for user_obj in users %}
+        <tr>
+          <td>{{ user_obj.username }}</td>
+          <td>{{ user_obj.get_full_name|default:"—" }}</td>
+          <td><span class="badge role-badge">{{ user_obj.get_role_display }}</span></td>
+          <td>{% if user_obj.is_active %}<span class="text-success">Yes</span>{% else %}<span class="text-danger">No</span>{% endif %}</td>
+          <td>{{ user_obj.last_login|date:"d M Y H:i"|default:"never" }}</td>
+          <td class="text-end"><a class="btn btn-sm btn-outline-secondary" href="{% url 'accounts:user_edit' user_obj.pk %}">Edit</a></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

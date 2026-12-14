@@ -1,0 +1,26 @@
+<div class="detail-notes" id="notes-section">
+  <h3 class="detail-heading d-flex justify-content-between align-items-center">
+    Notes
+    <span class="count-badge">{{ notes|length }}</span>
+  </h3>
+  <ul class="record-list">
+    {% for note in notes %}
+    <li class="note-item">
+      <div class="small">{{ note.body }}</div>
+      <div class="note-meta small text-muted">
+        {{ note.author.username }} · {{ note.created_at|date:"d M Y H:i" }}
+        {% if user.can_soft_delete or note.author_id == user.id %}
+        <button class="btn btn-sm btn-link text-danger p-0 ms-1"
+                hx-post="{% url 'cases:note_delete' case.pk note.pk %}" hx-target="#notes-section" hx-swap="outerHTML"
+                hx-confirm="Delete this note?">delete</button>
+        {% endif %}
+      </div>
+    </li>
+    {% empty %}<li class="small text-muted">No notes yet.</li>{% endfor %}
+  </ul>
+  <form hx-post="{% url 'cases:note_add' case.pk %}" hx-target="#notes-section" hx-swap="outerHTML" class="note-form mt-1">
+    {{ note_form.body }}
+    <button type="submit" class="btn btn-sm btn-outline-secondary mt-1">Add note</button>
+    <span class="form-text small d-block">Notes containing what looks like an email address or phone number are flagged but still saved — remove identifiers before recording.</span>
+  </form>
+</div>

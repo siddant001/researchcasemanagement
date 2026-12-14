@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}{% if mode == "create" %}New user{% else %}Edit {{ user_obj.username }}{% endif %}{% endblock %}
+{% block content %}
+<div class="container py-4" style="max-width: 640px;">
+  <h1 class="h4 mb-3">{% if mode == "create" %}Create user{% else %}Edit user “{{ user_obj.username }}”{% endif %}</h1>
+  <form method="post" novalidate>
+    {% csrf_token %}
+    {% if form.non_field_errors %}<div class="alert alert-danger py-2">{{ form.non_field_errors }}</div>{% endif %}
+    {% if mode == "create" %}
+    <div class="mb-3">
+      <label class="form-label" for="{{ form.username.id_for_label }}">Username</label>
+      {{ form.username }}
+      {{ form.username.errors }}
+    </div>
+    {% endif %}
+    <div class="row">
+      <div class="col mb-3">{{ form.first_name.label_tag }} {{ form.first_name }} {{ form.first_name.errors }}</div>
+      <div class="col mb-3">{{ form.last_name.label_tag }} {{ form.last_name }} {{ form.last_name.errors }}</div>
+    </div>
+    <div class="mb-3">{{ form.email.label_tag }} {{ form.email }} {{ form.email.errors }}</div>
+    <div class="row">
+      <div class="col mb-3">{{ form.role.label_tag }} {{ form.role }} {{ form.role.errors }}</div>
+      <div class="col mb-3 form-check align-self-end">{{ form.is_active }} <label class="form-check-label" for="{{ form.is_active.id_for_label }}">{{ form.is_active.label }}</label></div>
+    </div>
+    <div class="mb-3">
+      {% if mode == "create" %}
+        {{ form.password1.label_tag }} {{ form.password1 }} {{ form.password1.errors }}
+        {{ form.password2.label_tag }} {{ form.password2 }} {{ form.password2.errors }}
+      {% else %}
+        {{ form.new_password.label_tag }} {{ form.new_password }} {{ form.new_password.errors }}
+        <div class="form-text">Leave blank to keep the current password.</div>
+      {% endif %}
+    </div>
+    <button type="submit" class="btn btn-accent">{% if mode == "create" %}Create user{% else %}Save changes{% endif %}</button>
+    <a class="btn btn-outline-secondary" href="{% url 'accounts:user_list' %}">Cancel</a>
+  </form>
+</div>
+{% endblock %}

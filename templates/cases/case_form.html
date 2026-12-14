@@ -1,0 +1,118 @@
+{% extends "base.html" %}
+{% block title %}{% if case %}Edit {{ case.case_id }}{% else %}New case{% endif %}{% endblock %}
+{% block content %}
+<div class="container py-4 case-form-page">
+  <nav aria-label="breadcrumb">
+    <ol class="breadcrumb small">
+      <li class="breadcrumb-item"><a href="{% url 'cases:list' %}">Workspace</a></li>
+      <li class="breadcrumb-item active" aria-current="page">{% if case %}Edit {{ case.case_id }}{% else %}New case{% endif %}</li>
+    </ol>
+  </nav>
+  <h1 class="h4 mb-1">{% if case %}Edit case {{ case.case_id }}{% else %}Register a new research case{% endif %}</h1>
+  {% if case and case.status == "VALIDATED" %}
+  <div class="alert alert-warning py-2 small">
+    This case is currently <strong>Validated</strong>. Saving any change will automatically set it back to
+    <strong>Submitted</strong> so a researcher can re-validate it.
+  </div>
+  {% endif %}
+  <p class="text-muted small">Register anonymised information only. Never enter a name, contact details, address or exact date of birth.</p>
+
+  <form method="post" novalidate>
+    {% csrf_token %}
+    {% if form.non_field_errors %}<div class="alert alert-danger py-2">{{ form.non_field_errors }}</div>{% endif %}
+
+    <div class="card shadow-sm mb-3">
+      <div class="card-body">
+        <h2 class="h6 text-muted text-uppercase mb-3">Case identity</h2>
+        <div class="mb-3">
+          <label class="form-label" for="{{ form.title.id_for_label }}">{{ form.title.label }}</label>
+          {{ form.title }}
+          <div class="form-text">A descriptive, anonymised title — e.g. “Attention regulation during classroom transitions”.</div>
+          {{ form.title.errors }}
+        </div>
+        <div class="mb-3">
+          <label class="form-label" for="{{ form.summary.id_for_label }}">{{ form.summary.label }}</label>
+          {{ form.summary }}
+          {{ form.summary.help_text }}
+          {{ form.summary.errors }}
+        </div>
+      </div>
+    </div>
+
+    <div class="card shadow-sm mb-3">
+      <div class="card-body">
+        <h2 class="h6 text-muted text-uppercase mb-3">Standardised documentation</h2>
+        <div class="row">
+          <div class="col-6 col-lg-3 mb-3">{{ form.age_group.label_tag }} {{ form.age_group }} {{ form.age_group.errors }}</div>
+          <div class="col-3 col-lg-2 mb-3">{{ form.record_month.label_tag }} {{ form.record_month }} {{ form.record_month.errors }}</div>
+          <div class="col-3 col-lg-2 mb-3">{{ form.record_year.label_tag }} {{ form.record_year }} {{ form.record_year.errors }}</div>
+          <div class="col-6 col-lg-5 mb-3">{{ form.source_type.label_tag }} {{ form.source_type }} {{ form.source_type.errors }}</div>
+          <div class="col-6 col-lg-4 mb-3">{{ form.setting.label_tag }} {{ form.setting }} {{ form.setting.errors }}</div>
+          <div class="col-6 col-lg-8 mb-3">{{ form.consent_status.label_tag }} {{ form.consent_status }} {{ form.consent_status.errors }}</div>
+          <div class="col-12 mb-3">
+            {{ form.documentation_notes.label_tag }} {{ form.documentation_notes }} {{ form.documentation_notes.errors }}
+          </div>
+        </div>
+      </div>
+    </div>
+
+    {% if form.themes.field.queryset.exists or form.constructs.field.queryset.exists or form.collections.field.queryset.exists %}
+    <div class="card shadow-sm mb-3">
+      <div class="card-body">
+        <h2 class="h6 text-muted text-uppercase mb-3">Classification</h2>
+        <div class="mb-3">
+          <span class="form-label d-block">Research themes</span>
+          <div class="theme-checkboxes">{{ form.themes }}</div>
+          {{ form.themes.errors }}
+        </div>
+        <div class="row">
+          <div class="col-lg-4 mb-3">{{ form.constructs.label_tag }} {{ form.constructs }} {{ form.constructs.errors }}</div>
+          <div class="col-lg-4 mb-3">{{ form.collections.label_tag }} {{ form.collections }} {{ form.collections.errors }}</div>
+          <div class="col-lg-4 mb-3">
+            {{ form.tags_text.label_tag }} {{ form.tags_text }}
+            <div class="form-text">{{ form.tags_text.help_text }}</div>
+            {{ form.tags_text.errors }}
+          </div>
+        </div>
+      </div>
+    </div>
+    {% endif %}
+
+    {% if definitions %}
+    <div class="card shadow-sm mb-3">
+      <div class="card-body">
+        <h2 class="h6 text-muted text-uppercase mb-3">Research variables</h2>
+        <div class="row">
+          {% for field in form %}
+            {% if field.name|slice:":4" == "var_" %}
+            <div class="col-6 col-lg-3 mb-3">
+              {{ field.label_tag }} {{ field }} {{ field.errors }}
+            </div>
+            {% endif %}
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+    {% endif %}
+
+    <div class="card shadow-sm mb-3 border-warning-subtle">
+      <div class="card-body">
+        <h2 class="h6 text-uppercase mb-2 anonymity-heading">Anonymity confirmation</h2>
+        <div class="form-check">
+          {{ form.confirm_anonymity }}
+          <label class="form-check-label" for="{{ form.confirm_anonymity.id_for_label }}">{{ form.confirm_anonymity.label }}</label>
+        </div>
+        <div class="form-text">
+          The platform warns you when free text looks like it contains an email address or a phone number, but this
+          check cannot guarantee anonymity — the final responsibility stays with you.
+        </div>
+      </div>
+    </div>
+
+    <div class="mb-4">
+      <button type="submit" class="btn btn-accent">{% if case %}Save changes{% else %}Register case (Draft){% endif %}</button>
+      <a class="btn btn-outline-secondary" href="{% url 'cases:list' %}">Cancel</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

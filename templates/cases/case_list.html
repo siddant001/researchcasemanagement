@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% load querystring %}
+{% block title %}Workspace{% endblock %}
+{% block content %}
+<div class="workspace" id="workspace">
+  <aside class="pane pane-left" id="left-pane">
+    {% include "cases/_left_pane.html" %}
+  </aside>
+  <section class="pane pane-middle" id="middle-pane">
+    <div id="middle-pane-content">
+      {% include "cases/_case_table.html" %}
+    </div>
+  </section>
+  <aside class="pane pane-right" id="right-pane">
+    {% if selected_case %}
+      {% include "cases/_case_detail.html" %}
+    {% else %}
+      <div class="detail-empty text-center text-muted p-4">
+        <p class="mt-5"><strong>Select a case</strong></p>
+        <p class="small">Click a case in the middle pane to see its details, notes and history here.</p>
+      </div>
+    {% endif %}
+  </aside>
+</div>
+{% endblock %}

@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}{{ label }}{% endblock %}
+{% block content %}
+<div class="container py-4" style="max-width: 640px;">
+  <nav aria-label="breadcrumb">
+    <ol class="breadcrumb small">
+      <li class="breadcrumb-item"><a href="{% url 'cases:taxonomy_home' %}">Taxonomy</a></li>
+      <li class="breadcrumb-item active" aria-current="page">{% if obj %}Edit{% else %}New{% endif %} {{ label|lower }}</li>
+    </ol>
+  </nav>
+  <h1 class="h4 mb-3">{% if obj %}Edit {{ label|lower }}: “{{ obj }}”{% else %}New {{ label|lower }}{% endif %}</h1>
+  <form method="post" novalidate>
+    {% csrf_token %}
+    {% if form.non_field_errors %}<div class="alert alert-danger py-2">{{ form.non_field_errors }}</div>{% endif %}
+    {% for field in form.visible_fields %}
+    <div class="mb-3">
+      {{ field.label_tag }}
+      {{ field }}
+      {% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}
+      {{ field.errors }}
+    </div>
+    {% endfor %}
+    <button type="submit" class="btn btn-accent">{% if obj %}Save{% else %}Create{% endif %}</button>
+    <a class="btn btn-outline-secondary" href="{% url 'cases:taxonomy_home' %}">Cancel</a>
+  </form>
+</div>
+{% endblock %}
