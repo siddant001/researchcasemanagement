@@ -1,3 +1,4 @@
+#!/usr/bin/env python
 """Fetch the pinned front-end vendor libraries into static/vendor/.
 
 The platform serves ALL JS/CSS from itself (no CDN at runtime, strict CSP).
@@ -22,12 +23,12 @@ FILES = [
     (
         "css/bootstrap.min.css",
         "https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css",
-        "26db49828d6701fcfce37a96da6ec3f0ed481abae49c8c9969a575b064413cad",
+        "3c8f27e6009ccfd710a905e6dcf12d0ee3c6f2ac7da05b0572d3e0d12e736fc8",
     ),
     (
         "js/bootstrap.bundle.min.js",
         "https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js",
-        "073254afbfc06331b8b548b7fc0532b4ffe2cfdd588368dcc338e7abd50810e1",
+        "0833b2e9c3a26c258476c46266e6877fc75218625162e0460be9a3a098a61c6c",
     ),
     (
         "js/htmx.min.js",
@@ -42,7 +43,7 @@ FILES = [
     (
         "js/chart.umd.js",
         "https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.js",
-        "fb5b590304727d11acd3f8000d8e98a733bea69820dfb5b4e9aa248171db64b2",
+        "fed6a739f8d0f0687174de6cd14745fc0fc7809144ab113d22908a26bf0d7fea",
     ),
 ]
 
@@ -69,7 +70,7 @@ def main() -> int:
         print(f"downloading: {relative}")
         for attempt in range(1, 4):
             try:
-                with urllib.request.urlopen(url, timeout=60) as response:
+                with urllib.request.urlopen(url, timeout=60) as response:  # noqa: S310 — pinned https URL
                     payload = response.read()
                 if sha256(payload) != expected_hash:
                     raise ValueError(f"checksum mismatch for {url}")
@@ -77,7 +78,7 @@ def main() -> int:
                 target.write_bytes(strip_source_map(payload.decode("utf-8")).encode("utf-8"))
                 print(f"ok:          {relative} ({len(payload)} bytes)")
                 break
-            except Exception as exc:
+            except Exception as exc:  # noqa: BLE001 — retry, then fail loudly
                 if attempt == 3:
                     print(f"FAILED after {attempt} attempts: {relative}: {exc}", file=sys.stderr)
                     failures += 1

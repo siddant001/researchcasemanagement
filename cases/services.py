@@ -56,6 +56,8 @@ _PHONE_RE = re.compile(r"(?:\+?\d[\d\s().\-]{7,}\d)")
 def _looks_like_phone(text: str) -> bool:
     for candidate in _PHONE_RE.findall(text):
         digits = re.sub(r"\D", "", candidate)
+        # 9+ digits with separators looks like a phone number (allows 10-digit years-like strings
+        # inside prose to slip through deliberately: warnings, not guarantees).
         if len(digits) >= 9 and not re.fullmatch(r"(19|20)\d{2}[01]\d[0-3]\d", digits):
             return True
     return False
@@ -110,6 +112,7 @@ def _postgres_keyword_search(qs, q: str):
     )
     if ranked.exists():
         return ranked.order_by("-search_rank", "-created_at")
+    # Typo tolerance: trigram similarity on the title.
     return qs.annotate(similarity=TrigramSimilarity("title", q)).filter(similarity__gt=0.25).order_by("-similarity")
 
 
@@ -141,6 +144,7 @@ def build_case_queryset(user, params) -> tuple[models.QuerySet, dict]:
     qs = ResearchCase.visible_to(user)
     applied: dict = {}
 
+    # --- keyword search (Case ID + keywords) ---
     q = (params.get("q") or "").strip()
     if q:
         applied["q"] = q
@@ -151,6 +155,7 @@ def build_case_queryset(user, params) -> tuple[models.QuerySet, dict]:
         else:
             qs = _generic_keyword_search(qs, q)
 
+    # --- simple exact filters ---
     if params.get("status"):
         applied["status"] = params["status"]
         qs = qs.filter(status=params["status"])
@@ -165,8 +170,7 @@ def build_case_queryset(user, params) -> tuple[models.QuerySet, dict]:
         value = params.get(field)
         if value:
             applied[field] = value
-            m2m_field = {"theme": "themes", "construct": "constructs", "tag": "tags"}[field]
-            qs = qs.filter(**{f"{m2m_field}__pk": value})
+            qs = qs.filter(**{f"{'themes' if field == 'theme' else 'constructs' if field == 'construct' else 'tags'}__pk": value})
 
     if params.get("collection"):
         applied["collection"] = params["collection"]
@@ -174,6 +178,7 @@ def build_case_queryset(user, params) -> tuple[models.QuerySet, dict]:
         if collection:
             qs = qs.filter(collections__pk__in=_collection_with_descendants_ids(collection))
 
+    # --- record-date range ---
     year_from = params.get("year_from")
     year_to = params.get("year_to")
     if year_from:
@@ -183,6 +188,7 @@ def build_case_queryset(user, params) -> tuple[models.QuerySet, dict]:
         applied["year_to"] = year_to
         qs = qs.filter(record_year__lte=year_to)
 
+    # --- variable value filter ---
     var = params.get("var")
     if var:
         applied["var"] = var
@@ -213,6 +219,7 @@ def build_case_queryset(user, params) -> tuple[models.QuerySet, dict]:
                     value_qs = ResearchCase.objects.filter(**kwargs)
             qs = qs.filter(pk__in=value_qs.values("pk"))
 
+    # --- ordering (whitelisted) ---
     sort = params.get("sort") or ""
     if sort and sort not in VALID_SORT_FIELDS:
         sort = ""
@@ -221,6 +228,7 @@ def build_case_queryset(user, params) -> tuple[models.QuerySet, dict]:
         qs = qs.order_by(sort)
     elif not q:
         qs = qs.order_by(DEFAULT_SORT)
+    # (with a keyword search on PostgreSQL the rank ordering set above wins)
 
     return qs.distinct(), applied
 

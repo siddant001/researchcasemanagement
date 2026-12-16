@@ -42,6 +42,7 @@
       var canvas = document.getElementById(canvasId);
       if (!canvas) { return; }
       var d = labelsAndValues(rows);
+      // eslint-disable-next-line no-new
       new window.Chart(canvas, {
         type: type,
         data: {

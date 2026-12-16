@@ -372,7 +372,9 @@ def bulk_tag(request):
         return redirect("cases:list")
 
     cases = ResearchCase.objects.filter(pk__in=ids, is_deleted=False)
-    tags = [Tag.objects.get_or_create(name=n)[0] for n in dict.fromkeys(names)]
+    from .models import Tag as TagModel
+
+    tags = [TagModel.objects.get_or_create(name=n)[0] for n in dict.fromkeys(names)]
     count = 0
     for case in cases:
         case.tags.add(*tags)
@@ -407,6 +409,7 @@ def collection_create(request):
 def saved_search_create(request):
     form = SavedSearchForm(request.POST)
     if form.is_valid():
+        # Everything except pagination is stored as the filter set.
         filters = dict(parse_qsl(request.POST.get("filters", "")))
         filters.pop("page", None)
         if not filters:
@@ -586,3 +589,15 @@ def export_cases_json(request):
         ],
     }
     return build_json_response(payload, "research_cases.json")
+
+
+# ----------------------------------------------------------------------
+# HTMX partial: notes section refresh
+# ----------------------------------------------------------------------
+def _notes_partial(request, case):
+    return render(request, "cases/_notes_section.html", _case_detail_context(request, case))
+
+
+@login_required
+def dashboard_redirect(request):  # pragma: no cover — convenience link
+    return redirect("dashboard:home")

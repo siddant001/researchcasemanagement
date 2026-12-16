@@ -41,6 +41,7 @@ def test_saved_search_create_and_reuse(researcher, client, case_factory):
     assert search.filters == {"q": "attention"}
     assert search.owner == researcher
 
+    # The saved search link reproduces the filtered list.
     response = client.get(reverse("cases:list"), search.filters)
     assert b"Attention case" in response.content
 
