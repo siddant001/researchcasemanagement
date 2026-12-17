@@ -9,29 +9,83 @@
 
   ready(function () {
     // ---- Bulk selection bar -------------------------------------------
-    var selectAll = document.querySelector("[data-select-all]");
-    var bar = document.querySelector("[data-bulk-bar]");
-    var countEl = document.querySelector("[data-bulk-count]");
-    var selectedInput = document.querySelector("[data-bulk-selected]");
-    var checks = Array.prototype.slice.call(document.querySelectorAll(".bulk-check"));
-
-    function selectedIds() {
-      return checks.filter(function (c) { return c.checked; }).map(function (c) { return c.value; });
-    }
+    // Delegated + re-queried on every event: HTMX replaces the table (and the
+    // bar itself) on every search/filter/pagination swap, so element references
+    // captured at load time would go stale after the first swap.
     function refreshBulkBar() {
-      var ids = selectedIds();
+      var bar = document.querySelector("[data-bulk-bar]");
+      if (!bar) { return; }
+      var checks = Array.prototype.slice.call(document.querySelectorAll(".bulk-check"));
+      var ids = checks.filter(function (c) { return c.checked; }).map(function (c) { return c.value; });
+      var countEl = document.querySelector("[data-bulk-count]");
+      var selectedInput = document.querySelector("[data-bulk-selected]");
+      var selectAll = document.querySelector("[data-select-all]");
       if (countEl) { countEl.textContent = String(ids.length); }
       if (selectedInput) { selectedInput.value = ids.join(","); }
-      if (bar) { bar.hidden = ids.length === 0; }
+      bar.hidden = ids.length === 0;
       if (selectAll) { selectAll.checked = ids.length > 0 && ids.length === checks.length; }
     }
-    if (selectAll) {
-      selectAll.addEventListener("change", function () {
-        checks.forEach(function (c) { c.checked = selectAll.checked; });
+
+    document.addEventListener("change", function (evt) {
+      var t = evt.target;
+      if (!t) { return; }
+      if (t.matches && t.matches(".bulk-check")) {
         refreshBulkBar();
-      });
+      } else if (t.matches && t.matches("[data-select-all]")) {
+        document.querySelectorAll(".bulk-check").forEach(function (c) { c.checked = t.checked; });
+        refreshBulkBar();
+      }
+    });
+
+    // ---- Workspace one-pane navigation (Phase 3 fix #4) ----------------
+    // Below 768 px the CSS shows one pane at a time, driven by a `has-detail`
+    // class on #workspace: list is home; opening a case shows the detail
+    // full-screen; the drawer holds collections. Works with HTMX history
+    // (hx-push-url) so the browser back button restores the list.
+    var detailPushed = false;
+
+    function syncWorkspaceState() {
+      var ws = document.getElementById("workspace");
+      var rp = document.getElementById("right-pane");
+      if (!ws || !rp) { return; }
+      var has = !!rp.querySelector(".detail-inner");
+      ws.classList.toggle("has-detail", has);
+      document.body.classList.toggle("mobile-detail", has);
     }
-    checks.forEach(function (c) { c.addEventListener("change", refreshBulkBar); });
+
+    document.addEventListener("htmx:afterSwap", function (evt) {
+      var t = evt.target;
+      if (t && t.id === "right-pane" && t.querySelector(".detail-inner")) {
+        detailPushed = true;
+        syncWorkspaceState();
+        if (window.innerWidth < 768) { window.scrollTo(0, 0); }
+      }
+    });
+
+    document.addEventListener("htmx:historyRestore", function () {
+      detailPushed = false;
+      syncWorkspaceState();
+    });
+
+    // ---- Mobile back button in the detail pane (fix #4) ----------------
+    document.addEventListener("click", function (evt) {
+      var btn = evt.target.closest ? evt.target.closest("[data-detail-back]") : null;
+      if (!btn) { return; }
+      if (detailPushed && window.history.length > 1) {
+        window.history.back();   // htmx pushed /cases/<id>/detail/ — return to the cached list
+      } else {
+        window.location.href = btn.getAttribute("data-fallback") || "/";
+      }
+    });
+
+    // ---- Collections drawer: close it after picking a filter/link ------
+    document.addEventListener("click", function (evt) {
+      var drawer = document.getElementById("collections-drawer");
+      if (!drawer || !evt.target.closest || !evt.target.closest("#collections-drawer a")) { return; }
+      if (window.bootstrap && window.bootstrap.Offcanvas) {
+        window.bootstrap.Offcanvas.getOrCreateInstance(drawer).hide();
+      }
+    });
 
     // ---- Print button on the report page ------------------------------
     var printButton = document.getElementById("print-button");

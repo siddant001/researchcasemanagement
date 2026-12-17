@@ -1,4 +1,10 @@
 <div class="detail-inner" id="case-detail-{{ case.pk }}">
+  {# Phase 3 fix #4: full-screen detail below 768 px needs its own back control. #}
+  <div class="mobile-detail-bar d-flex d-md-none align-items-center gap-2">
+    <button class="btn btn-sm btn-outline-secondary" type="button" data-detail-back
+            data-fallback="{% url 'cases:list' %}">‹ Back to list</button>
+    <span class="small text-muted">Case details</span>
+  </div>
   <div class="detail-header d-flex justify-content-between align-items-start">
     <div>
       <div class="mono detail-case-id">{{ case.case_id }}</div>

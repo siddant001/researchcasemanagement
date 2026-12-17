@@ -2,7 +2,15 @@
 {% load querystring %}
 {% block title %}Workspace{% endblock %}
 {% block content %}
-<div class="workspace" id="workspace">
+{# Phase 3 fixes #4/#5: below 1200 the left pane lives in this drawer instead of the grid; the toolbar row is CSS-driven. #}
+<div class="workspace-toolbar">
+  <button class="btn btn-sm btn-outline-secondary" type="button" data-bs-toggle="offcanvas"
+          data-bs-target="#collections-drawer" aria-controls="collections-drawer">
+    <span class="bi" aria-hidden="true">☰</span> Collections &amp; filters
+  </button>
+</div>
+
+<div class="workspace {% if selected_case %}has-detail{% endif %}" id="workspace">
   <aside class="pane pane-left" id="left-pane">
     {% include "cases/_left_pane.html" %}
   </aside>
@@ -21,5 +29,17 @@
       </div>
     {% endif %}
   </aside>
+</div>
+
+{# Off-canvas drawer with the same content as the left pane (#4 mobile, #5 tablet). #}
+<div class="offcanvas offcanvas-start" tabindex="-1" id="collections-drawer"
+     aria-labelledby="collections-drawer-label">
+  <div class="offcanvas-header">
+    <h5 class="offcanvas-title" id="collections-drawer-label">Collections &amp; filters</h5>
+    <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close"></button>
+  </div>
+  <div class="offcanvas-body">
+    {% include "cases/_left_pane.html" %}
+  </div>
 </div>
 {% endblock %}

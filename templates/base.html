@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="robots" content="noindex">
   <title>{% block title %}Research Case Management{% endblock %} — Thinkaastra RCIRS</title>
   <link rel="icon" href="{% static 'favicon.svg' %}" type="image/svg+xml">
@@ -11,11 +11,13 @@
 </head>
 <body class="app-shell" hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>
 
-<nav class="topbar navbar navbar-expand-lg" data-bs-theme="dark">
+<!-- Phase 3 fix #1: expand only at >=1200 (navbar-expand-xl). At 1024 the old
+     expand-lg layout overflowed by 72 px and clipped the logout dropdown. -->
+<nav class="topbar navbar navbar-expand-xl" data-bs-theme="dark">
   <div class="container-fluid">
     <a class="navbar-brand d-flex align-items-center gap-2" href="{% url 'cases:list' %}">
       <svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><rect width="26" height="26" rx="6" fill="#14b8a6"/><path d="M7 8h12M7 13h12M7 18h8" stroke="#0f172a" stroke-width="2" stroke-linecap="round"/></svg>
-      <span class="brand-text">Research Case Manager</span>
+      <span class="brand-text d-none d-xl-inline">Research Case Manager</span>
     </a>
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#topnav" aria-controls="topnav" aria-expanded="false" aria-label="Toggle navigation">
       <span class="navbar-toggler-icon"></span>
@@ -33,12 +35,10 @@
         {% endif %}
       </ul>
       <ul class="navbar-nav">
-        {% if user.can_export %}
-        <li class="nav-item"><a class="btn btn-sm btn-accent me-lg-2 mt-2 mt-lg-0" href="{% url 'dashboard:home' %}">
-          <span class="bi">◧</span> Intelligence
-        </a></li>
-        {% endif %}
-        <li class="nav-item"><a class="btn btn-sm btn-accent me-lg-2 mt-2 mt-lg-0" href="{% url 'cases:create' %}">+ New Case</a></li>
+        <!-- Phase 3 fix #1: the standalone "Intelligence" button duplicated the
+             Dashboard link (same URL) and pushed the actions group past the
+             viewport at 1024 — merged into the nav menu above. -->
+        <li class="nav-item"><a class="btn btn-sm btn-accent me-xl-2 mt-2 mt-xl-0" href="{% url 'cases:create' %}">+ New Case</a></li>
         <li class="nav-item dropdown">
           <a class="nav-link dropdown-toggle" href="#" data-bs-toggle="dropdown" aria-expanded="false">
             {{ user.username }}

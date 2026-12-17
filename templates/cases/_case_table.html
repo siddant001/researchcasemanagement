@@ -113,8 +113,8 @@
           {% for case in page_obj %}
           <tr class="case-row {% if selected_case and case.pk == selected_case.pk %}row-active{% endif %}">
             <td class="select-cell"><input type="checkbox" class="bulk-check" value="{{ case.pk }}" aria-label="Select case {{ case.case_id }}"></td>
-            <td><a class="case-link mono" hx-get="{% url 'cases:detail' case.pk %}" hx-target="#right-pane" href="{% url 'cases:detail' case.pk %}">{{ case.case_id }}</a></td>
-            <td class="title-cell"><a class="case-link" hx-get="{% url 'cases:detail' case.pk %}" hx-target="#right-pane" href="{% url 'cases:detail' case.pk %}">{{ case.title }}</a></td>
+            <td><a class="case-link mono" hx-get="{% url 'cases:detail' case.pk %}" hx-target="#right-pane" hx-push-url="true" href="{% url 'cases:detail' case.pk %}">{{ case.case_id }}</a></td>
+            <td class="title-cell"><a class="case-link" hx-get="{% url 'cases:detail' case.pk %}" hx-target="#right-pane" hx-push-url="true" href="{% url 'cases:detail' case.pk %}">{{ case.title }}</a></td>
             <td><span class="badge status-{{ case.status|lower }}">{{ case.get_status_display }}</span></td>
             <td class="d-none d-lg-table-cell">{{ case.get_age_group_display }}</td>
             <td class="d-none d-xl-table-cell">

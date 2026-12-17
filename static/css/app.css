@@ -30,11 +30,22 @@ body.app-shell {
 .topbar {
   background: #101828;
   border-bottom: 3px solid var(--rcm-accent);
+  padding-top: env(safe-area-inset-top, 0px);  /* fix #11: notch devices */
 }
 .topbar .navbar-brand { color: #fff; font-weight: 600; }
 .topbar .nav-link { color: #cbd2dc; }
 .topbar .nav-link:hover { color: #fff; }
 .topbar .brand-text { letter-spacing: 0.2px; }
+/* fix #1: let the actions group shrink instead of overflowing the viewport —
+   the user dropdown truncates with an ellipsis when space runs out. */
+.topbar .navbar-collapse { min-width: 0; }
+.topbar .nav-item.dropdown > .nav-link {
+  max-width: 240px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.topbar .btn-accent { white-space: nowrap; }
 .btn-accent {
   background: var(--rcm-accent);
   border-color: var(--rcm-accent);
@@ -63,6 +74,21 @@ body.app-shell {
   width: 100%;
   max-width: 1680px;      /* readable line lengths on 1366–2560 screens (fix #9) */
   margin-inline: auto;
+}
+
+/* Collections & filters drawer row (fixes #4/#5): hidden ≥1200 where the real
+   left pane is on screen; shown below. */
+.workspace-toolbar {
+  display: none;
+  max-width: 1680px;
+  margin-inline: auto;
+  padding: 10px 10px 0;
+}
+
+/* Drawer sizing: never wider than the viewport on small phones. */
+#collections-drawer { --bs-offcanvas-width: min(400px, 88vw); }
+.offcanvas-body {
+  padding-bottom: calc(1rem + env(safe-area-inset-bottom, 0px));  /* fix #11 */
 }
 
 /* Ultra-wide: widen the side panes a little instead of stretching the middle. */
@@ -168,6 +194,17 @@ body.app-shell {
 .detail-empty { padding-top: 30%; }
 .note-item .note-meta { margin-top: 2px; }
 
+/* Sticky back bar shown only below 768 px (fix #4 — full-screen detail). */
+.mobile-detail-bar {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  background: var(--rcm-pane-bg);
+  margin: -12px -12px 12px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--rcm-border);
+}
+
 /* ---------- Forms ---------- */
 /* Inputs inside grid columns must never force the column wider (fix #6 safety). */
 .row [class*="col-"] .form-control,
@@ -192,7 +229,9 @@ body.app-shell {
 /* ---------- Footer ---------- */
 .app-footer {
   flex-shrink: 0; border-top: 1px solid var(--rcm-border);
-  padding: 8px 16px; font-size: 0.72rem; color: var(--rcm-muted);
+  padding: 8px 16px;
+  padding-bottom: calc(8px + env(safe-area-inset-bottom, 0px));  /* fix #11 */
+  font-size: 0.72rem; color: var(--rcm-muted);
   display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap;
   background: var(--rcm-pane-bg);
 }
@@ -209,13 +248,25 @@ body.app-shell {
 .print-report .report-big { font-size: 2rem; font-weight: 700; margin-bottom: 0; }
 .report-header { border-bottom: 2px solid var(--rcm-accent); padding-bottom: 8px; }
 
-/* ---------- Responsive: panes stack on small screens ---------- */
-@media (max-width: 991.98px) {
-  .workspace { grid-template-columns: 1fr; }
-  .pane { min-height: auto; max-height: none; }
-  .pane-left { order: 3; }
-  .pane-right { order: 2; }
-  .pane-middle { order: 1; }
+/* ---------- Responsive tiers (Phase 3) ----------
+   ≥1200 (xl) : three panes, full navbar, left pane in the grid.
+   768–1199   : list + detail side-by-side; collections moved to the drawer (fix #5).
+   <768       : one pane at a time — list home, full-screen detail with a
+                sticky back bar; drawer holds collections/filters (fix #4). */
+@media (max-width: 1199.98px) {
+  .pane-left { display: none; }   /* it lives in #collections-drawer now */
+  .workspace-toolbar { display: flex; align-items: center; gap: 8px; }
+}
+@media (min-width: 768px) and (max-width: 1199.98px) {
+  .workspace { grid-template-columns: minmax(0, 1fr) minmax(320px, 380px); }
+}
+@media (max-width: 767.98px) {
+  .workspace { grid-template-columns: 1fr; padding: 8px; gap: 8px; }
+  .pane { min-height: auto; max-height: none; overflow: visible; }  /* body scrolls, sticky bar works */
+  #right-pane { display: none; }                             /* no empty-state pane on phones */
+  .workspace.has-detail #middle-pane { display: none; }      /* one pane at a time (fix #4) */
+  .workspace.has-detail #right-pane { display: block; }
+  body.mobile-detail .workspace-toolbar { display: none; }   /* toolbar belongs to the list */
   .title-cell { max-width: 220px; }
   .field-grid { grid-template-columns: 1fr; }
 }
