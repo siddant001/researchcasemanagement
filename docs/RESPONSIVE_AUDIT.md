@@ -124,4 +124,45 @@ dark support stays deferred (brief: only "if simple").
 Intentionally **not** fixed yet (later phases, unchanged): #1 navbar at 1024 (Phase 3),
 #3 mobile case cards + #7/#8 table wrappers (Phase 4), #4/#5 mobile one-pane flow (Phase 3),
 #11–#17 (Phase 3–5). At 360 the taxonomy/users tables still overflow as documented —
-their Phase 4 wrappers come later.
+their Phase 4 wrappers come later. (Phase 3 has since fixed #1/#4/#5/#11 — see the
+Phase 3 section below.)
+
+---
+
+# Phase 3 — navbar tiers & workspace navigation (COMPLETED 2026-12-17)
+
+Findings #1, #4, #5 and #11 are fixed. Tests re-run after the changes: **65/65 passed**.
+All fixes verified live (headless Chromium against the seeded local instance, 200 cases,
+logged in as `demo.admin`) as described below.
+
+## What changed
+
+| Fix | File(s) | Change |
+|---|---|---|
+| #1 navbar at 1024 | `templates/base.html`, `static/css/app.css` | `navbar-expand-lg` → `navbar-expand-xl` (full menu only ≥1200; hamburger below, so 992–1199 can never overflow again). Brand text hidden below 1200 (`d-none d-xl-inline`). The standalone "Intelligence" button was removed — it pointed at the same URL as Dashboard (the user manual already treats them as one page) and it pushed the actions group past the viewport at 1024. `me-lg-2`/`mt-lg-0` became `me-xl-2`/`mt-xl-0` so spacing stays correct while the menu is collapsed. The actions group may now shrink: the user dropdown truncates with an ellipsis (max-width 240 px). |
+| #4 mobile one-pane flow | `templates/cases/case_list.html`, `_case_table.html`, `_case_detail.html`, `static/css/app.css`, `static/js/app.js` | Below 768 the workspace shows one pane at a time, driven by a `has-detail` class on `#workspace` (also rendered server-side for deep links `/?case=pk`). The list is the home view; opening a case swaps the detail into the full-screen right pane (middle pane hidden), scrolls to top and shows a sticky "‹ Back to list" bar (visible <768 only). Case links now carry `hx-push-url="true"`, so HTMX caches the page and the **browser back button** (and the visible back button) restores the list from the history cache; the back button falls back to the list URL when the detail was reached by deep link. Collections/filters live in a Bootstrap off-canvas drawer (`#collections-drawer`) opened from a toolbar row; picking a link closes the drawer automatically. |
+| #5 768–1199 tier | `static/css/app.css`, `templates/cases/case_list.html` | New tier: list + detail side-by-side (`minmax(0,1fr) minmax(320px,380px)`); the left pane is hidden and moved into the drawer; the toolbar row is visible below 1200 only (pure CSS). |
+| #11 safe-area | `templates/base.html`, `static/css/app.css` | `viewport-fit=cover` added to the viewport meta; `env(safe-area-inset-top)` padding on the topbar; `env(safe-area-inset-bottom)` on the footer and the off-canvas body (drawer bottom padding). |
+| latent bulk-bar bug | `static/js/app.js` | Found while implementing #4: bulk selection listeners were bound at page load, so the first HTMX swap of the table silently broke bulk tagging (stale element references). Listeners are now delegated on `document` and elements are re-queried per event. Verified working before and after a filter swap. |
+
+## Live verification evidence
+
+| Check | Viewport | Before | After |
+|---|---|---|---|
+| Navbar | 1024×768 | doc 1096 > 1024, logout clipped off-screen | doc 1024, no overflow; hamburger layout; opening the menu, logout sits inside the viewport (top 327, left 13) |
+| Navbar | 1200×800 | overflowed at 1024 with expand-lg | full menu expanded, doc 1200, dropdown right edge 1188 ≤ 1200 |
+| Navbar | 1366×768 | Intelligence button duplicated Dashboard | merged into the menu; no overflow, dropdown right edge 1354 |
+| Two-pane tier | 1024×768 | three squeezed panes (middle ≈ 330 px) | columns `614px 380px`, left pane hidden, toolbar visible |
+| Two-pane tier | 768×1024 | fully stacked panes | columns `358px 380px` side-by-side |
+| Drawer | 768×1024 | — | opens at 400 px (88vw cap keeps it inside 360 px phones), 33 links, inside viewport; picking a theme closes it and filters the list (`?theme=1`) |
+| Mobile flow | 360×780 | detail a full page-scroll away, no back button | initial: list only (right pane `display:none`); after tapping a case: full-screen detail, `has-detail` set, back bar present, `scrollY=0`, URL `/cases/200/detail/`; the visible back button restores the list at `/`; **the browser back button also restores the list** |
+| Deep link | 360×780 | — | `/?case=1` renders straight into the detail view with the back bar |
+| Bulk bar | 1366×768 | listeners lost after the first HTMX swap | count updates before **and after** a filter swap (delegation fix) |
+| Overflow sweep | 360/390/768/1024/1200/1366/2560 × 7 pages | — | no page-level overflow anywhere; taxonomy (499) and users (528) still overflow at 360/390 — documented Phase 4 findings #7/#8 |
+| Console errors | all steps | — | none |
+
+## Intentionally not fixed yet (Phase 4+, unchanged)
+
+#3 mobile case cards, #7/#8 `table-responsive` wrappers + phone table declutter,
+#12 sticky save bar, #13 mobile filter sheet, #14 touch targets (Phase 5),
+#15–#17 table wrappers. `prefers-color-scheme` dark stays deferred.
