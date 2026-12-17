@@ -88,3 +88,40 @@ Severity: 🔴 breaks a task requirement or hides functionality · 🟠 degrades
 | 2560 | ok (no cap) | ok | ok | ok | ok | ok | ok | ok |
 
 \* "ok" = no *page* overflow, but the case table scrolls horizontally *inside* its card (finding #3).
+
+---
+
+# Phase 2 — quick fixes (COMPLETED 2026-12-17)
+
+Findings #2, #6, #9, #10 and the reduced-motion half of #18 are fixed. Baseline tests re-run
+after the changes: **65/65 passed**. All fixes verified live (headless Chromium against the
+seeded local instance, logged in as `demo.admin`) as described below. `prefers-color-scheme`
+dark support stays deferred (brief: only "if simple").
+
+## What changed
+
+| Fix | File(s) | Change |
+|---|---|---|
+| #2 bulk bar "0 selected" | `static/css/app.css` | Added global `[hidden] { display: none !important; }` so the HTML `hidden` attribute beats Bootstrap's `.d-flex { display:flex !important; }`. No JS change — `app.js` already toggles the attribute. |
+| #6 variable field overflow | `cases/forms.py` | Dynamic var fields now carry Bootstrap classes: NUMBER → `form-control` (kept `step="any"`), CATEGORY/BOOLEAN selects → `form-select`. Widget attrs only, no logic change. Plus a CSS safety rule `min-width: 0` for form controls inside grid columns. |
+| #9 no width cap | `static/css/app.css` | `.workspace` and `.dashboard-page` capped at `max-width: 1680px; margin-inline: auto`. New ≥1920 tier widens side panes to `280px / 1fr / 460px`. (Print report already capped by Bootstrap `.container`.) |
+| #10 100vh jumps | `static/css/app.css` | `body.app-shell` and `.pane` now declare `100dvh`-based min-heights after the `100vh` fallback. |
+| #18 reduced motion | `static/css/app.css` | `@media (prefers-reduced-motion: reduce)` zeroes transitions/animations globally (standard 0.01ms pattern). |
+
+## Live verification evidence
+
+| Check | Viewport | Before | After |
+|---|---|---|---|
+| Workspace bulk bar with 0 selected | 1366×768 | visible "0 selected" bar | `display: none`, `hidden=true`; toggles to `flex`/count updates when a row is selected, back to `none` on unselect |
+| New case page overflow | 360×780 | doc 394 > 360 | doc 360, no overflow; all 4 var fields carry `form-control`/`form-select` |
+| Edit case page overflow | 360×780 | doc 394 > 360 | doc 360, no overflow |
+| Workspace width | 2560×1440 | grid stretched edge-to-edge (middle ≈ 1900 px) | workspace exactly 1680 px, centered (left=440, symmetric), columns `280px 900px 460px`, middle pane 900 px |
+| Dashboard width | 2560×1440 | full-bleed | `.dashboard-page` 1680 px, centered, no overflow |
+| dvh rules present | — | — | both `body` and `.pane` rules found in computed stylesheet; desktop computed values unchanged (1440 px / 1290 px) |
+| reduced-motion rule present | — | — | `@media (prefers-reduced-motion: reduce)` found in stylesheet |
+| Console errors | 360 + 2560 | — | none |
+
+Intentionally **not** fixed yet (later phases, unchanged): #1 navbar at 1024 (Phase 3),
+#3 mobile case cards + #7/#8 table wrappers (Phase 4), #4/#5 mobile one-pane flow (Phase 3),
+#11–#17 (Phase 3–5). At 360 the taxonomy/users tables still overflow as documented —
+their Phase 4 wrappers come later.

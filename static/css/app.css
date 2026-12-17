@@ -1,4 +1,9 @@
 /* Research Case Management — app styles (Zotero-inspired three-pane workspace) */
+
+/* The HTML hidden attribute must always win, even over Bootstrap's
+   `.d-flex { display: flex !important; }` (Phase 2 fix #2 — bulk bar). */
+[hidden] { display: none !important; }
+
 :root {
   --rcm-bg: #f4f5f7;
   --rcm-pane-bg: #ffffff;
@@ -14,7 +19,8 @@
 body.app-shell {
   background: var(--rcm-bg);
   color: var(--rcm-ink);
-  min-height: 100vh;
+  min-height: 100vh;   /* fallback for older browsers */
+  min-height: 100dvh;  /* dynamic viewport: no mobile toolbar jumps (fix #10) */
   display: flex;
   flex-direction: column;
   font-size: 0.925rem;
@@ -54,12 +60,21 @@ body.app-shell {
   gap: 10px;
   padding: 10px;
   flex: 1;
+  width: 100%;
+  max-width: 1680px;      /* readable line lengths on 1366–2560 screens (fix #9) */
+  margin-inline: auto;
+}
+
+/* Ultra-wide: widen the side panes a little instead of stretching the middle. */
+@media (min-width: 1920px) {
+  .workspace { grid-template-columns: 280px minmax(0, 1fr) 460px; }
 }
 .pane {
   background: var(--rcm-pane-bg);
   border: 1px solid var(--rcm-border);
   border-radius: var(--rcm-radius);
-  min-height: calc(100vh - 150px);
+  min-height: calc(100vh - 150px);   /* fallback */
+  min-height: calc(100dvh - 150px);  /* fix #10 */
   overflow: auto;
 }
 .pane-left { background: var(--rcm-left-bg); }
@@ -154,6 +169,9 @@ body.app-shell {
 .note-item .note-meta { margin-top: 2px; }
 
 /* ---------- Forms ---------- */
+/* Inputs inside grid columns must never force the column wider (fix #6 safety). */
+.row [class*="col-"] .form-control,
+.row [class*="col-"] .form-select { min-width: 0; }
 .case-form-page, .auth-wrap { max-width: 1040px; }
 .anonymity-heading { color: #92400e !important; }
 .theme-checkboxes { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 4px; font-size: 0.88rem; }
@@ -164,6 +182,7 @@ body.app-shell {
 .auth-card { width: 100%; max-width: 420px; border: 1px solid var(--rcm-border); }
 
 /* ---------- Dashboard ---------- */
+.dashboard-page { max-width: 1680px; margin-inline: auto; }  /* fix #9 */
 .stat-card { border: 1px solid var(--rcm-border); }
 .stat-card .card-body { padding: 14px 16px; }
 .stat-number { font-size: 1.7rem; font-weight: 700; color: var(--rcm-accent-dark); line-height: 1.1; }
@@ -207,3 +226,16 @@ body.app-shell {
 
 /* htmx request indicator */
 .htmx-request { opacity: 0.6; transition: opacity 150ms ease-in; }
+
+/* ---------- Reduced motion (fix #18) ----------
+   Kill transitions/animations for users who ask for it at OS level. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+  }
+}

@@ -85,21 +85,28 @@ class CaseForm(forms.Form):
         self._definitions = definitions or []
         for definition in self._definitions:
             name = f"var_{definition.pk}"
+            # Front-end note: every dynamic field gets a Bootstrap class so it
+            # fills its grid column — bare <input>/<select> keep their intrinsic
+            # width (~200px) and overflow the page on phones (audit finding #6).
             if definition.variable_type == VariableDefinition.VariableType.CATEGORY:
                 self.fields[name] = forms.ChoiceField(
                     required=False,
                     label=definition.name,
                     choices=[("", "—")] + [(c, c) for c in definition.choices_list],
+                    widget=forms.Select(attrs={"class": "form-select"}),
                 )
             elif definition.variable_type == VariableDefinition.VariableType.NUMBER:
                 self.fields[name] = forms.FloatField(
-                    required=False, label=definition.name, widget=forms.NumberInput(attrs={"step": "any"})
+                    required=False,
+                    label=definition.name,
+                    widget=forms.NumberInput(attrs={"step": "any", "class": "form-control"}),
                 )
             else:  # BOOLEAN
                 self.fields[name] = forms.ChoiceField(
                     required=False,
                     label=definition.name,
                     choices=[("", "—"), ("yes", "Yes"), ("no", "No")],
+                    widget=forms.Select(attrs={"class": "form-select"}),
                 )
 
     # ---- anonymity screening -------------------------------------------
