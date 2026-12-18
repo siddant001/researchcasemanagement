@@ -8,12 +8,15 @@ See .env.example for the full list and docs/DEPLOYMENT.md for Railway setup.
 from pathlib import Path
 
 import environ
+from django.core.exceptions import ImproperlyConfigured
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
+_FALLBACK_SECRET_KEY = "dev-only-insecure-key-change-me"
+
 env = environ.Env(
     DEBUG=(bool, False),
-    SECRET_KEY=(str, "dev-only-insecure-key-change-me"),
+    SECRET_KEY=(str, _FALLBACK_SECRET_KEY),
     ALLOWED_HOSTS=(str, "localhost,127.0.0.1,[::1],testserver"),
     CSRF_TRUSTED_ORIGINS=(str, ""),
     DATABASE_URL=(str, "postgres://rcm:rcm@localhost:5432/rcm"),
@@ -26,6 +29,16 @@ environ.Env.read_env(BASE_DIR / ".env")
 
 SECRET_KEY = env("SECRET_KEY")
 DEBUG = env("DEBUG")
+
+# SA-001: never boot a production deployment on the hardcoded fallback key.
+# If the SECRET_KEY env var is missing while DEBUG=False, crash loudly at
+# startup instead of silently signing sessions/CSRF tokens with a publicly
+# known key (check --deploy W009 can only warn AFTER the damage is possible).
+if not DEBUG and SECRET_KEY == _FALLBACK_SECRET_KEY:
+    raise ImproperlyConfigured(
+        "SECRET_KEY must be set via the environment when DEBUG=False. Generate one with: "
+        "python -c 'import secrets; print(secrets.token_urlsafe(64))'"
+    )
 
 ALLOWED_HOSTS = [h.strip() for h in env("ALLOWED_HOSTS").split(",") if h.strip()]
 CSRF_TRUSTED_ORIGINS = [o.strip() for o in env("CSRF_TRUSTED_ORIGINS").split(",") if o.strip()]

@@ -4,7 +4,6 @@ from django.contrib.auth import get_user_model, update_session_auth_hash
 from django.contrib.auth import views as auth_views
 from django.shortcuts import redirect, render
 from django.urls import reverse_lazy
-from django.utils.http import url_has_allowed_host_and_scheme
 
 from core.access import admin_required
 from core.audit import log_action
@@ -23,6 +22,18 @@ class LoginView(auth_views.LoginView):
         log_action(self.request, action="LOGIN", detail=f"User {self.request.user.username} logged in")
         return response
 
+    def form_invalid(self, form):
+        # Audit every real failed attempt exactly once. authenticate() runs a
+        # single time (inside the auth form's clean()), so django-axes also
+        # counts one failure per POST — the documented 5-attempt lockout is
+        # now literally 5 attempts.
+        username = self.request.POST.get("username", "").strip()
+        password = self.request.POST.get("password", "")
+        if username and password:
+            log_action(self.request, action="LOGIN",
+                       detail=f"Failed login attempt for '{username}'")
+        return super().form_invalid(form)
+
 
 class LogoutView(auth_views.LogoutView):
     next_page = reverse_lazy("accounts:login")
@@ -31,31 +42,6 @@ class LogoutView(auth_views.LogoutView):
         if request.method == "POST" and request.user.is_authenticated:
             log_action(request, action="LOGOUT", detail=f"User {request.user.username} logged out")
         return super().dispatch(request, *args, **kwargs)
-
-
-def _safe_next(request):
-    """Allow ?next= only to same-host URLs (defends against open redirect)."""
-    candidate = request.POST.get("next") or request.GET.get("next")
-    if candidate and url_has_allowed_host_and_scheme(candidate, allowed_hosts={request.get_host()}):
-        return candidate
-    return None
-
-
-def custom_login(request):
-    """LoginView wrapper that also audits ordinary failed attempts.
-
-    django-axes raises PermissionDenied inside authenticate() when an
-    account is locked out, producing the 403 before this view runs; here we
-    record the plain failed-attempt case only.
-    """
-    if request.method == "POST" and not request.user.is_authenticated:
-        from django.contrib.auth import authenticate
-
-        username = request.POST.get("username", "")
-        user = authenticate(request, username=username, password=request.POST.get("password", ""))
-        if user is None:
-            log_action(request, action="LOGIN", detail=f"Failed login attempt for '{username}'")
-    return LoginView.as_view()(request)
 
 
 @admin_required
@@ -98,11 +84,27 @@ def user_edit(request, pk):
     if request.method == "POST":
         form = UserEditForm(request.POST)
         if form.is_valid():
+            new_role = form.cleaned_data["role"]
+            new_active = form.cleaned_data["is_active"]
+
+            # SA-012: administrators cannot change their own role or active
+            # status. Every editor is admin-capable, so self-demotion is the
+            # one path that can leave the platform with zero administrators
+            # (unrecoverable without database access). Profile fields and
+            # password changes for the editor's own account still work.
+            if user_obj.pk == request.user.pk and (new_role != user_obj.role or new_active != user_obj.is_active):
+                messages.error(
+                    request,
+                    "You cannot change your own role or active status. "
+                    "Ask another administrator to make this change.",
+                )
+                return redirect("accounts:user_edit", pk=pk)
+
             user_obj.first_name = form.cleaned_data["first_name"]
             user_obj.last_name = form.cleaned_data["last_name"]
             user_obj.email = form.cleaned_data["email"]
-            user_obj.role = form.cleaned_data["role"]
-            user_obj.is_active = form.cleaned_data["is_active"]
+            user_obj.role = new_role
+            user_obj.is_active = new_active
             changed_password = False
             if form.cleaned_data.get("new_password"):
                 user_obj.set_password(form.cleaned_data["new_password"])
