@@ -252,6 +252,28 @@ class CollectionForm(forms.ModelForm):
         super().__init__(*args, **kwargs)
         self.fields["parent"].widget.attrs.update({"class": "form-select"})
 
+    def clean(self):
+        """SA-009: a collection must not become its own ancestor.
+
+        The app only ever creates collections (no edit view), but this form
+        may be reused elsewhere; a self/descendant parent would create a
+        parent/child cycle and hang every collection-tree walk.
+        """
+        cleaned = super().clean()
+        parent = cleaned.get("parent")
+        instance = self.instance
+        if parent and instance and instance.pk:
+            if parent.pk == instance.pk:
+                raise ValidationError("A collection cannot be its own parent.")
+            ancestor = parent
+            seen = set()
+            while ancestor is not None and ancestor.pk not in seen:
+                if ancestor.pk == instance.pk:
+                    raise ValidationError("A collection cannot be nested under one of its own children.")
+                seen.add(ancestor.pk)
+                ancestor = ancestor.parent
+        return cleaned
+
 
 class ThemeForm(forms.ModelForm):
     class Meta:
@@ -290,7 +312,7 @@ class VariableForm(forms.ModelForm):
             choices = [line.strip() for line in (cleaned.get("category_choices") or "").splitlines() if line.strip()]
             if len(choices) < 2:
                 self.add_error("category_choices", "Provide at least two options, one per line.")
-            if len(set(c.lower() for c in choices)) != len(choices):
+            if len({c.lower() for c in choices}) != len(choices):
                 self.add_error("category_choices", "Options must be unique.")
         return cleaned
 

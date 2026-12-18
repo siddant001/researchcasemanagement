@@ -11,7 +11,8 @@ mistake it for real data.
 import os
 import random
 
-from django.core.management.base import BaseCommand
+from django.conf import settings
+from django.core.management.base import BaseCommand, CommandError
 from django.utils import timezone
 
 from accounts.models import User
@@ -130,7 +131,7 @@ class Command(BaseCommand):
         )
 
         self.stdout.write(f"Creating {count} synthetic cases…")
-        for i in range(count):
+        for _i in range(count):
             author = random.choice([users["intern"], users["intern"], users["researcher"]])
             status = random.choice(statuses)
             year = random.randint(2023, now.year)
@@ -211,12 +212,26 @@ class Command(BaseCommand):
         ))
 
     def _create_users(self) -> dict:
-        passwords = {
-            "admin": os.environ.get("DEMO_ADMIN_PASSWORD") or "Demo-Admin-2024!",
-            "researcher": os.environ.get("DEMO_RESEARCHER_PASSWORD") or "Demo-Researcher-2024!",
-            "intern": os.environ.get("DEMO_INTERN_PASSWORD") or "Demo-Intern-2024!",
+        env_passwords = {
+            "admin": os.environ.get("DEMO_ADMIN_PASSWORD"),
+            "researcher": os.environ.get("DEMO_RESEARCHER_PASSWORD"),
+            "intern": os.environ.get("DEMO_INTERN_PASSWORD"),
         }
-        if not os.environ.get("DEMO_ADMIN_PASSWORD"):
+        # SA-007: never create accounts with the hardcoded demo passwords on a
+        # production (DEBUG=False) deployment — a live admin login with a
+        # publicly known password is exactly what this platform must avoid.
+        if not settings.DEBUG and not all(env_passwords.values()):
+            raise CommandError(
+                "Refusing to seed demo accounts with hardcoded fallback passwords while "
+                "DEBUG=False. Set DEMO_ADMIN_PASSWORD, DEMO_RESEARCHER_PASSWORD and "
+                "DEMO_INTERN_PASSWORD in the environment, or run locally with DEBUG=True."
+            )
+        passwords = {
+            "admin": env_passwords["admin"] or "Demo-Admin-2024!",
+            "researcher": env_passwords["researcher"] or "Demo-Researcher-2024!",
+            "intern": env_passwords["intern"] or "Demo-Intern-2024!",
+        }
+        if not all(env_passwords.values()):
             self.stdout.write(self.style.WARNING(
                 f"DEMO_*_PASSWORD not set — using demo defaults: admin='{passwords['admin']}', "
                 f"researcher='{passwords['researcher']}', intern='{passwords['intern']}'"

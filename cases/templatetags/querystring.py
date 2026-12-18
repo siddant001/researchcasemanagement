@@ -1,6 +1,7 @@
 """Template helpers for building query strings with one replaced parameter."""
-from django import template
 from urllib.parse import urlencode
+
+from django import template
 
 register = template.Library()
 
@@ -14,7 +15,7 @@ def qs_replace(context, **kwargs):
     request = context.get("request")
     params = {}
     if request is not None:
-        params = {k: v for k, v in request.GET.items()}
+        params = dict(request.GET.items())
     for key, value in kwargs.items():
         if value in (None, ""):
             params.pop(key, None)
@@ -26,7 +27,7 @@ def qs_replace(context, **kwargs):
 @register.simple_tag(takes_context=True)
 def qs_drop(context, *keys):
     request = context.get("request")
-    params = {k: v for k, v in request.GET.items()} if request is not None else {}
+    params = dict(request.GET.items()) if request is not None else {}
     for key in keys:
         params.pop(key, None)
     return urlencode(params)

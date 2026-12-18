@@ -6,12 +6,13 @@ tests can exercise the business rules directly.
 from __future__ import annotations
 
 import csv
+import math
 import re
+from collections.abc import Iterable
 from io import StringIO
-from typing import Iterable
 
 from django.contrib.postgres.search import SearchQuery, SearchRank, SearchVector, TrigramSimilarity
-from django.db import connection, IntegrityError, models, transaction
+from django.db import IntegrityError, connection, models, transaction
 from django.db.models import Q
 from django.http import HttpResponse
 
@@ -83,6 +84,49 @@ def detect_identifier_risks(*labelled_texts: tuple[str, str]) -> list[str]:
 # ----------------------------------------------------------------------
 # 3. Search and filter construction
 # ----------------------------------------------------------------------
+# Defensive parameter parsing: every value below originates from request GET
+# data. Malformed or hostile input ("abc", 30-digit integers, "1e999", NUL
+# bytes, control characters) is ignored by callers instead of raising a
+# ValueError/OverflowError/DataError that would surface as an HTTP 500.
+_CONTROL_CHARS_RE = re.compile(r"[\x00-\x1f\x7f]")
+
+
+def _clean_text(value, max_length: int = 200) -> str:
+    """Strip control bytes (NUL is rejected by PostgreSQL text params) and cap length."""
+    if value is None:
+        return ""
+    return _CONTROL_CHARS_RE.sub("", str(value))[:max_length]
+
+
+def _safe_int(value) -> int | None:
+    """Parse an integer query parameter; None when it is not a plain 64-bit integer."""
+    if value is None:
+        return None
+    text = str(value).strip()
+    if not re.fullmatch(r"-?\d{1,18}", text):
+        return None
+    number = int(text)
+    if not (-(2 ** 62) <= number <= 2 ** 62):
+        return None
+    return number
+
+
+def _safe_float(value) -> float | None:
+    """Parse a finite float query parameter; None on garbage/NaN/overflow."""
+    if value is None:
+        return None
+    text = str(value).strip()
+    if not text or len(text) > 40:
+        return None
+    try:
+        number = float(text)
+    except ValueError:
+        return None
+    if math.isnan(number) or math.isinf(number):
+        return None
+    return number
+
+
 VALID_SORTS = {
     "case_id": "case_id",
     "title": "title",
@@ -124,12 +168,20 @@ def _generic_keyword_search(qs, q: str):
 
 
 def _collection_with_descendants_ids(collection: Collection) -> list[int]:
-    """Include the selected collection's whole subtree when filtering."""
+    """Include the selected collection's whole subtree when filtering.
+
+    The visited set makes the walk terminate even if the data somehow
+    contains a parent/child cycle (SA-009): without it a cycle would hang
+    the request forever inside the while loop.
+    """
     ids: list[int] = [collection.pk]
+    visited = {collection.pk}
     frontier = [collection.pk]
     while frontier:
-        children = list(Collection.objects.filter(parent_id__in=frontier).values_list("pk", flat=True))
+        children = [c for c in Collection.objects.filter(parent_id__in=frontier).values_list("pk", flat=True)
+                    if c not in visited]
         ids.extend(children)
+        visited.update(children)
         frontier = children
     return ids
 
@@ -145,7 +197,7 @@ def build_case_queryset(user, params) -> tuple[models.QuerySet, dict]:
     applied: dict = {}
 
     # --- keyword search (Case ID + keywords) ---
-    q = (params.get("q") or "").strip()
+    q = _clean_text(params.get("q")).strip()
     if q:
         applied["q"] = q
         if is_case_id_query(q):
@@ -155,66 +207,73 @@ def build_case_queryset(user, params) -> tuple[models.QuerySet, dict]:
         else:
             qs = _generic_keyword_search(qs, q)
 
-    # --- simple exact filters ---
-    if params.get("status"):
-        applied["status"] = params["status"]
-        qs = qs.filter(status=params["status"])
-    if params.get("age_group"):
-        applied["age_group"] = params["age_group"]
-        qs = qs.filter(age_group=params["age_group"])
-    if params.get("source_type"):
-        applied["source_type"] = params["source_type"]
-        qs = qs.filter(source_type=params["source_type"])
+    # --- simple exact filters (values must be clean; unknown values simply match nothing) ---
+    status = _clean_text(params.get("status"))
+    if status:
+        applied["status"] = status
+        qs = qs.filter(status=status)
+    age_group = _clean_text(params.get("age_group"))
+    if age_group:
+        applied["age_group"] = age_group
+        qs = qs.filter(age_group=age_group)
+    source_type = _clean_text(params.get("source_type"))
+    if source_type:
+        applied["source_type"] = source_type
+        qs = qs.filter(source_type=source_type)
 
     for field in ("theme", "construct", "tag"):
-        value = params.get(field)
-        if value:
+        value = _safe_int(params.get(field))
+        if value is not None:
             applied[field] = value
             qs = qs.filter(**{f"{'themes' if field == 'theme' else 'constructs' if field == 'construct' else 'tags'}__pk": value})
 
-    if params.get("collection"):
-        applied["collection"] = params["collection"]
-        collection = Collection.objects.filter(pk=params["collection"]).first()
+    collection_pk = _safe_int(params.get("collection"))
+    if collection_pk is not None:
+        applied["collection"] = collection_pk
+        collection = Collection.objects.filter(pk=collection_pk).first()
         if collection:
             qs = qs.filter(collections__pk__in=_collection_with_descendants_ids(collection))
 
     # --- record-date range ---
-    year_from = params.get("year_from")
-    year_to = params.get("year_to")
-    if year_from:
+    year_from = _safe_int(params.get("year_from"))
+    year_to = _safe_int(params.get("year_to"))
+    if year_from is not None:
         applied["year_from"] = year_from
         qs = qs.filter(record_year__gte=year_from)
-    if year_to:
+    if year_to is not None:
         applied["year_to"] = year_to
         qs = qs.filter(record_year__lte=year_to)
 
     # --- variable value filter ---
-    var = params.get("var")
-    if var:
-        applied["var"] = var
-        definition = VariableDefinition.objects.filter(pk=var).first()
+    var_pk = _safe_int(params.get("var"))
+    if var_pk is not None:
+        applied["var"] = var_pk
+        definition = VariableDefinition.objects.filter(pk=var_pk).first()
         if definition:
             value_qs = ResearchCase.objects.none()
-            if definition.variable_type == VariableDefinition.VariableType.CATEGORY and params.get("var_value"):
-                applied["var_value"] = params["var_value"]
+            var_value = _clean_text(params.get("var_value"))
+            if definition.variable_type == VariableDefinition.VariableType.CATEGORY and var_value:
+                applied["var_value"] = var_value
                 value_qs = ResearchCase.objects.filter(
                     variable_values__definition=definition,
-                    variable_values__value_category=params["var_value"],
+                    variable_values__value_category=var_value,
                 )
-            elif definition.variable_type == VariableDefinition.VariableType.BOOLEAN and params.get("var_value") in ("yes", "no"):
-                applied["var_value"] = params["var_value"]
+            elif definition.variable_type == VariableDefinition.VariableType.BOOLEAN and var_value in ("yes", "no"):
+                applied["var_value"] = var_value
                 value_qs = ResearchCase.objects.filter(
                     variable_values__definition=definition,
-                    variable_values__value_boolean=(params["var_value"] == "yes"),
+                    variable_values__value_boolean=(var_value == "yes"),
                 )
             elif definition.variable_type == VariableDefinition.VariableType.NUMBER:
                 kwargs = {"variable_values__definition": definition}
-                if params.get("var_min"):
-                    applied["var_min"] = params["var_min"]
-                    kwargs["variable_values__value_number__gte"] = params["var_min"]
-                if params.get("var_max"):
-                    applied["var_max"] = params["var_max"]
-                    kwargs["variable_values__value_number__lte"] = params["var_max"]
+                var_min = _safe_float(params.get("var_min"))
+                var_max = _safe_float(params.get("var_max"))
+                if var_min is not None:
+                    applied["var_min"] = var_min
+                    kwargs["variable_values__value_number__gte"] = var_min
+                if var_max is not None:
+                    applied["var_max"] = var_max
+                    kwargs["variable_values__value_number__lte"] = var_max
                 if len(kwargs) > 1:
                     value_qs = ResearchCase.objects.filter(**kwargs)
             qs = qs.filter(pk__in=value_qs.values("pk"))
@@ -230,6 +289,12 @@ def build_case_queryset(user, params) -> tuple[models.QuerySet, dict]:
         qs = qs.order_by(DEFAULT_SORT)
     # (with a keyword search on PostgreSQL the rank ordering set above wins)
 
+    # Eager-load the relations the list/table templates touch for every row.
+    # Without this the workspace executed ~2 extra queries per rendered case
+    # (SA-015 N+1 — measured 17→57 queries between 3 and 23 cases).
+    qs = qs.select_related("created_by", "validated_by").prefetch_related(
+        "themes", "constructs", "tags", "collections"
+    )
     return qs.distinct(), applied
 
 
