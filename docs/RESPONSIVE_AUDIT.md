@@ -204,4 +204,187 @@ overflow at 360/390/768/1366, no console errors. Code commit: `13b51a5`.
 
 > Note: the local sweep depends on `scripts/download_vendor.py` (Bootstrap/HTMX/Alpine/Chart
 > are pinned and fetched, not committed). Running the sweep without those assets 404s the
-> vendor files and shows the pre-Phase-2 layout — re-run the script first.
+> vendor files and shows the pre-Phase-2 layout — re-run the script first. (Alpine was later
+> removed in Phase 6; the remaining vendored files are Bootstrap CSS/JS, HTMX and Chart.js.)
+
+---
+
+# Phase 5 — touch targets (COMPLETED 2026-12-18)
+
+Finding #14 is fixed. Tests re-run after the changes: **65/65 passed**. Final sweep:
+**63/63 checks passed** (headless Chromium against the seeded local instance, 200 cases,
+logged in as `demo.admin`), including real tap interactions on the enlarged targets.
+CSS only — no markup or behaviour change, so no HTMX contract is touched.
+
+## Approach
+
+The audit asked for ≥44×44 px hit areas (Apple HIG / Material both use 44 px). Rules are
+scoped to `@media (pointer: coarse)`: phones and tablets get the comfortable targets, while
+mouse users keep the compact Zotero-style visuals **unchanged** (the primary pointer is
+`fine`, so the block never applies on desktop). Rows/buttons grow into *real* 44 px boxes
+instead of overlapping pseudo-element extensions — overlapping extended hit areas would
+make taps ambiguous (e.g. a stacked list where one row's × steals taps meant for the next
+row's link).
+
+## What changed (`static/css/app.css`, one `@media (pointer: coarse)` block)
+
+| Element | Before (measured) | After (measured, touch) |
+|---|---|---|
+| `.filter-list li` rows (themes / constructs / saved searches, incl. drawer) | ≈ 26×N px, link ≈ 20 px tall | row 290×44, link 240×44 (link fills the whole row: no vertical padding, `align-self: stretch`) |
+| `.collection-tree a` (left pane + taxonomy) | ≈ 20 px tall | 129×44 |
+| Tag-cloud chips (left pane, taxonomy) | ≈ 25 px tall | 122×44 (taxonomy chip with its × : 170×58) |
+| Saved-search "×" | ≈ 13×21 px | 44×44 |
+| Taxonomy tag "×" | ≈ 13×21 px | 44×44 |
+| Note "delete" | ≈ 33×21 px | 46×44 |
+| Left-pane quick-add / save buttons | ≈ 31 px tall | min-height 44 |
+
+Bootstrap's `p-0` (an `!important` utility) keeps the ×-buttons' padding at zero, so the
+glyph stays centered and the visual footprint grows only as far as the row can absorb it.
+
+## Live verification evidence
+
+| Check | Result |
+|---|---|
+| `matchMedia('(pointer: coarse)')` in the emulated touch context (Playwright `has_touch`+`is_mobile`) | `true` — rules active |
+| All drawer targets ≥44×44 (row, link, tree link, chip, saved-search ×) | pass (sizes above) |
+| Taxonomy tag ×, chip, collection link ≥44×44 | pass |
+| Note delete ≥44×44 | pass |
+| **Function, not just size**: tapping the first theme row in the drawer | drawer closes and list filters (`/?theme=1`, 25 rows) |
+| **Function, not just size**: tapping the saved-search × (confirm dialog accepted) | row deleted (`before=1 after=0`) |
+| Desktop regression (pointer:fine, 1366): filter row 27 px, chip 25 px | compact visuals unchanged |
+| Console errors (touch + mouse contexts) | none |
+
+No saved searches existed in the seed data, so the sweep creates one through the UI
+(`/?status=DRAFT` → "Save current filters as…") before measuring, and deletes it through
+the × at the end — the end state of the database is unchanged.
+
+---
+
+# Phase 6 — performance (COMPLETED 2026-12-18)
+
+Two changes: **Alpine.js removed** (45,228 bytes raw / 16,314 bytes gzipped on every page,
+registered one `filterPanel` component that nothing used) and **GZipMiddleware added** for
+dynamic responses. WhiteNoise's `CompressedManifestStaticFilesStorage` — flagged as
+"to be checked in Phase 6" by the Phase 1 audit — was **verified in production mode**: it
+already served every static asset pre-compressed with year-long immutable cache headers.
+
+## What changed
+
+| Change | File(s) | Detail |
+|---|---|---|
+| Drop Alpine.js | `templates/base.html`, `static/js/app.js`, `scripts/download_vendor.py` | Script tag and the `alpine:init` component registration removed; the vendored file no longer pinned/downloaded. `filterPanel` had zero `x-data` users (grep-verified). Docs updated: README stack line, `docs/TECHNICAL_PROPOSAL.md` (UI + static rows), `docs/ARCHITECTURE.md` (mermaid + decision list). |
+| GZip for dynamic responses | `config/settings.py` | `django.middleware.gzip.GZipMiddleware` right after `SecurityMiddleware`. WhiteNoise responses already carry `Content-Encoding` and are skipped — nothing is compressed twice (verified below). |
+| — | `static/vendor/js/alpine-csp.min.js` | Deleted locally; not in git (vendor files are fetched by `download_vendor.py` at build time). |
+
+## Production-mode verification (DEBUG=False, WhiteNoise manifest storage, gunicorn)
+
+| Check | Result |
+|---|---|
+| Static asset URL is content-hashed | `/static/css/app.b5f4e42f5f6f.css` (manifest storage active) |
+| Cache-Control on hashed assets | `max-age=315360000, public, immutable` + `Vary: Accept-Encoding` |
+| app.css transfer | 18,730 raw → 5,685 gzipped (−70%) |
+| Login page transfer | 3,645 raw → 1,484 gzipped (−59%), `Vary: Cookie, Accept-Encoding` |
+| Workspace (authenticated, 200 cases) | 59,897 raw → 8,140 gzipped (−86%) |
+| No double compression of static assets | WhiteNoise assets pass through GZipMiddleware unchanged (already `Content-Encoding: gzip`) |
+| Vendor files served | bootstrap.bundle/htmx/chart → 200; `alpine-csp.min.js` → 404 (correctly gone) |
+| Page HTML contains any Alpine reference | 0 (`alpine` grep over the decoded workspace HTML) |
+
+## Page weight on the wire (from the Phase 7 Lighthouse runs, production mode)
+
+| Page | Requests | Total transfer | HTML | JS | CSS |
+|---|---|---|---|---|---|
+| Login | 8 | 81.6 KB | 2.5 KB | 41.5 KB | 37.0 KB |
+| Workspace (mobile 425) | 9 | 87.9 KB | 8.7 KB | 41.5 KB | 37.0 KB |
+| Workspace (desktop 1350) | 8 | 87.9 KB | 8.8 KB | 41.5 KB | 37.0 KB |
+| Dashboard (mobile 425) | 10 | 153.1 KB | 4.1 KB | 111.4 KB (Chart.js) | 37.0 KB |
+
+Everything is defer'd (`bootstrap.bundle`, `htmx`, `app.js`, and Chart.js on the dashboard
+only); there are no render-blocking scripts.
+
+## Accepted trade-offs (documented, not fixed)
+
+- **Render-blocking CSS** (Bootstrap 30.5 KB + app.css 6.5 KB on the wire): unavoidable for
+  a server-rendered page without FOUC hacks; FCP stays at 1.1 s on throttled mobile.
+- **app.css is not minified** (Lighthouse: 2.3 KB "wasted" on the 6.3 KB wire transfer —
+  the unminified file gzips to the same size; adding a minifier to the build was judged
+  not worth the complexity for a prototype).
+- **Unused Bootstrap CSS/JS** (~half the bundle): purging Bootstrap fights maintenance;
+  bundle stays 23.6 KB JS / 30.5 KB CSS on the wire.
+- `CONN_MAX_AGE=60` persistent DB connections were already configured; no other backend
+  changes were needed — every page renders in well under the Railway round-trip time
+  (TBT 0–140 ms).
+
+---
+
+# Phase 7 — Lighthouse + print validation (COMPLETED 2026-12-18)
+
+## Lighthouse
+
+**Real Lighthouse 12.8.2** runs against the production-mode local server (gunicorn,
+DEBUG off, WhiteNoise manifest storage) on headless Chromium (the Playwright build,
+`CHROME_PATH`). Authenticated pages were audited by passing the session cookie with
+`--extra-headers`. Reports: JSON + HTML for each run (kept out of the repo; numbers below).
+
+Fixes applied during validation (all verified by re-running the suite):
+
+| Fix | File(s) | Trigger |
+|---|---|---|
+| Brand link had no accessible name (SVG-only below 1200 px) | `templates/base.html` | `link-name` audit — a11y 95/91 |
+| aria-label now contains the visible label text (2.5.3 Label-in-Name) | `templates/base.html` | `label-content-name-mismatch` on desktop |
+| `<meta name="description">` added | `templates/base.html` | SEO `meta-description` |
+| `.btn-outline-secondary` text darkened `#6c757d → #5c636a` (4.3:1 → 5.6:1 on the app background) | `static/css/app.css` | `color-contrast` on the toolbar/scope buttons |
+| "manage" link in the Collections heading: 10.5 px → 12 px, blue darkened `#0d6efd → #0a58ca` (4.3:1 → 6.2:1) | `static/css/app.css` | `color-contrast` on desktop |
+| All UI text ≥ 12 px: badges fixed at `0.75rem` (Bootstrap's `0.75em` ≈ 10 px inside dense panes), footer/heading/labels `0.72/0.7/0.66rem → 0.75rem` | `static/css/app.css` | `font-size` audit |
+
+### Final scores (Lighthouse 12.8.2, throttled mobile / desktop presets)
+
+| Run | Performance | Accessibility | Best practices | SEO |
+|---|---|---|---|---|
+| Login (mobile) | 100 | 100 | 100 | 60 |
+| Workspace (mobile 425) | 100 | 100 | 100 | 60 |
+| Dashboard (mobile 425) | 96–99 across 4 runs | 100 | 100 | 60 |
+| Workspace (desktop 1350) | 100 | 100 | 100 | 60 |
+
+Mobile metrics (median-ish across runs): FCP 1.1–1.4 s, LCP 1.4–2.1 s, TBT 0–140 ms,
+CLS 0–0.006, Speed Index 1.1–1.4 s. Desktop: FCP 0.2–0.3 s, LCP 0.4 s, TBT 0, CLS 0.
+Dashboard variance comes from the four Chart.js canvases under mobile CPU throttling.
+
+### Remaining audit findings — accepted, with reasons
+
+- **SEO 60**: the only failing audit is `is-crawlable` — the deliberate
+  `<meta name="robots" content="noindex">` on an internal tool holding sensitive case
+  records. Blocking crawlers is a requirement here, not a defect.
+- `render-blocking-resources` / `unminified-css` / `unused-css-rules` — see the Phase 6
+  trade-offs above.
+- `forced-reflow-insight`, `network-dependency-tree-insight`, `render-blocking-insight` —
+  Lighthouse 12 "insight" audits (informational); the reflow is Chart.js measuring its
+  canvases once at startup.
+
+## Print validation
+
+Two levels, both against the report page (`/dashboard/report/?scope=validated`):
+
+1. **Print-media emulation** (headless Chromium `emulate_media('print')`): `.topbar`,
+   `.app-footer` and the button row (`.no-print`) are `display:none`; every
+   `.report-section` and `.print-report .table` computes `break-inside: avoid`.
+2. **Real A4 PDF** (`page.pdf()`, 12 mm margins, `print_background=False`) →
+   5 pages, 55 KB, saved as evidence. Rendered to images and inspected page by page:
+   - No topbar/footer/buttons on any page; the teal report header and "110" overview open page 1.
+   - The long "Records by month" table (~31 rows) breaks once across pages 3→4 — unavoidable
+     (taller than one page) — and Chromium **repeats the `thead` header row** on page 4.
+   - Every other section keeps its heading and table together (no orphaned headings, no
+     clipped rows); the closing disclaimer sits on the last page.
+   - Grey table row borders print cleanly without `print_background`.
+
+The generated PDF is kept as evidence: `download/print_report_A4.pdf` (this sandbox copy;
+the report is reproducible via the Print button on the report page).
+
+## What could still not be verified (honesty list, carried over)
+
+- Real iPhone/Android/tablet: touch targets and safe-area behaviour are emulated
+  (`pointer: coarse`, `viewport-fit=cover`), not measured on devices.
+- Lighthouse ran against `127.0.0.1` — network latency is simulated by Lighthouse
+  throttling, not a real Railway round-trip.
+- Print check used Chromium's PDF engine; macOS Safari/HP printer drivers may paginate
+  slightly differently (the CSS uses only `break-inside`, no exotic pagination).
+- Firefox/Edge/real Safari: sweeps remain headless Chromium.
