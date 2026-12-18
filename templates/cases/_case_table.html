@@ -15,6 +15,11 @@
 
     <div class="collapse {% if applied_filters|length > 1 %}show{% endif %} mt-2" id="filters-panel">
       <div class="filters-panel card card-body bg-light">
+        {# Phase 4 #13: below 768 the panel is a fixed bottom sheet — this header row is its handle/close control. #}
+        <div class="filters-sheet-bar">
+          <span>Filters</span>
+          <button type="button" class="btn-close" data-bs-toggle="collapse" data-bs-target="#filters-panel" aria-label="Close filters"></button>
+        </div>
         <div class="row g-2">
           <div class="col-6 col-lg-3">
             <label class="form-label small" for="f-status">Status</label>
@@ -116,16 +121,16 @@
             <td><a class="case-link mono" hx-get="{% url 'cases:detail' case.pk %}" hx-target="#right-pane" hx-push-url="true" href="{% url 'cases:detail' case.pk %}">{{ case.case_id }}</a></td>
             <td class="title-cell"><a class="case-link" hx-get="{% url 'cases:detail' case.pk %}" hx-target="#right-pane" hx-push-url="true" href="{% url 'cases:detail' case.pk %}">{{ case.title }}</a></td>
             <td><span class="badge status-{{ case.status|lower }}">{{ case.get_status_display }}</span></td>
-            <td class="d-none d-lg-table-cell">{{ case.get_age_group_display }}</td>
+            <td class="d-none d-lg-table-cell cell-age" data-label="Age band">{{ case.get_age_group_display }}</td>
             <td class="d-none d-xl-table-cell">
               {% for theme in case.themes.all|slice:":2" %}<span class="chip chip-theme">{{ theme.name }}</span>{% endfor %}
               {% if case.themes.count > 2 %}<span class="text-muted small">+{{ case.themes.count|add:"-2" }}</span>{% endif %}
             </td>
-            <td class="d-none d-lg-table-cell">{{ case.record_year }}-{{ case.record_month|stringformat:"02d" }}</td>
+            <td class="d-none d-lg-table-cell cell-record-date" data-label="Record date">{{ case.record_year }}-{{ case.record_month|stringformat:"02d" }}</td>
             <td class="d-none d-lg-table-cell">{{ case.created_at|date:"d M Y" }}</td>
           </tr>
           {% empty %}
-          <tr><td colspan="8" class="text-center text-muted py-4">No cases match the current filters.</td></tr>
+          <tr class="empty-row"><td colspan="8" class="text-center text-muted py-4">No cases match the current filters.</td></tr>
           {% endfor %}
         </tbody>
       </table>

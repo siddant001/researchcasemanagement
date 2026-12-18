@@ -12,6 +12,7 @@
           <span>Research themes</span>
           <a class="btn btn-sm btn-outline-primary" href="{% url 'cases:taxonomy_add' 'theme' %}">+ Add</a>
         </div>
+        <div class="table-responsive">
         <table class="table table-sm mb-0 align-middle">
           <thead><tr><th>Name</th><th>Cases</th><th></th></tr></thead>
           <tbody>
@@ -19,7 +20,7 @@
             <tr>
               <td>{{ theme.name }}{% if theme.description %}<div class="small text-muted">{{ theme.description }}</div>{% endif %}</td>
               <td>{{ theme.n_cases }}</td>
-              <td class="text-end text-nowrap">
+              <td class="text-end text-nowrap cell-actions">
                 <a class="btn btn-sm btn-outline-secondary" href="{% url 'cases:taxonomy_edit' 'theme' theme.pk %}">Edit</a>
                 <form method="post" action="{% url 'cases:taxonomy_delete' 'theme' theme.pk %}" class="d-inline" onsubmit="">
                   {% csrf_token %}<button class="btn btn-sm btn-outline-danger">Delete</button>
@@ -29,6 +30,7 @@
             {% endfor %}
           </tbody>
         </table>
+        </div>
       </div>
     </div>
 
@@ -38,6 +40,7 @@
           <span>Psychological constructs (controlled tags)</span>
           <a class="btn btn-sm btn-outline-primary" href="{% url 'cases:taxonomy_add' 'construct' %}">+ Add</a>
         </div>
+        <div class="table-responsive">
         <table class="table table-sm mb-0 align-middle">
           <thead><tr><th>Name</th><th>Cases</th><th></th></tr></thead>
           <tbody>
@@ -45,7 +48,7 @@
             <tr>
               <td>{{ construct.name }}</td>
               <td>{{ construct.n_cases }}</td>
-              <td class="text-end text-nowrap">
+              <td class="text-end text-nowrap cell-actions">
                 <a class="btn btn-sm btn-outline-secondary" href="{% url 'cases:taxonomy_edit' 'construct' construct.pk %}">Edit</a>
                 <form method="post" action="{% url 'cases:taxonomy_delete' 'construct' construct.pk %}" class="d-inline">
                   {% csrf_token %}<button class="btn btn-sm btn-outline-danger">Delete</button>
@@ -55,6 +58,7 @@
             {% endfor %}
           </tbody>
         </table>
+        </div>
       </div>
     </div>
 
@@ -64,6 +68,7 @@
           <span>Variables (developmental, social, cognitive)</span>
           <a class="btn btn-sm btn-outline-primary" href="{% url 'cases:taxonomy_add' 'variable' %}">+ Add</a>
         </div>
+        <div class="table-responsive">
         <table class="table table-sm mb-0 align-middle">
           <thead><tr><th>Name</th><th>Type</th><th>Values</th><th>Active</th><th></th></tr></thead>
           <tbody>
@@ -73,7 +78,7 @@
               <td><span class="badge bg-secondary-subtle text-secondary-emphasis">{{ variable.get_variable_type_display }}</span></td>
               <td>{{ variable.n_cases }}</td>
               <td>{% if variable.is_active %}Yes{% else %}<span class="text-muted">No</span>{% endif %}</td>
-              <td class="text-end text-nowrap">
+              <td class="text-end text-nowrap cell-actions">
                 <a class="btn btn-sm btn-outline-secondary" href="{% url 'cases:taxonomy_edit' 'variable' variable.pk %}">Edit</a>
                 <form method="post" action="{% url 'cases:taxonomy_delete' 'variable' variable.pk %}" class="d-inline">
                   {% csrf_token %}<button class="btn btn-sm btn-outline-danger">Delete</button>
@@ -83,6 +88,7 @@
             {% endfor %}
           </tbody>
         </table>
+        </div>
       </div>
     </div>
 

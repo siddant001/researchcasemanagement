@@ -51,6 +51,7 @@
     <div class="col-lg-4">
       <div class="card shadow-sm">
         <div class="card-header">Frequency — by theme</div>
+        <div class="table-responsive">
         <table class="table table-sm mb-0">
           <thead><tr><th>Theme</th><th class="text-end">Count</th></tr></thead>
           <tbody>
@@ -60,6 +61,7 @@
             {% endfor %}
           </tbody>
         </table>
+        </div>
       </div>
     </div>
 
@@ -71,6 +73,7 @@
           <span class="badge bg-secondary-subtle text-secondary-emphasis ms-1">{{ variable.kind_display }}</span>
         </div>
         {% if variable.kind == "CATEGORY" or variable.kind == "BOOLEAN" %}
+        <div class="table-responsive">
         <table class="table table-sm mb-0">
           <thead><tr><th>Value</th><th class="text-end">Frequency</th></tr></thead>
           <tbody>
@@ -80,7 +83,9 @@
             {% endfor %}
           </tbody>
         </table>
+        </div>
         {% else %}
+        <div class="table-responsive">
         <table class="table table-sm mb-0">
           <tbody>
             <tr><td>Count</td><td class="text-end">{{ variable.stats.count }}</td></tr>
@@ -92,6 +97,7 @@
             <tr><td>Max</td><td class="text-end">{{ variable.stats.max|default_if_none:"—" }}</td></tr>
           </tbody>
         </table>
+        </div>
         {% endif %}
       </div>
     </div>

@@ -267,12 +267,137 @@ body.app-shell {
   .workspace.has-detail #middle-pane { display: none; }      /* one pane at a time (fix #4) */
   .workspace.has-detail #right-pane { display: block; }
   body.mobile-detail .workspace-toolbar { display: none; }   /* toolbar belongs to the list */
-  .title-cell { max-width: 220px; }
   .field-grid { grid-template-columns: 1fr; }
 }
 @media (max-width: 575.98px) {
-  .title-cell { max-width: 140px; }
   .case-table { font-size: 0.8rem; }
+}
+
+/* ---------- Phase 4 ---------- */
+
+/* #15: below 576 the search input group wraps — icon + input on the first line,
+   Filters + Search sharing the second, so nothing competes for 330 px. */
+@media (max-width: 575.98px) {
+  .search-row .input-group { flex-wrap: wrap; gap: 6px; }
+  .search-row .input-group > * { border-radius: 6px !important; }
+  .search-row .input-group .form-control { flex: 1 1 calc(100% - 50px); }
+  .search-row .input-group .btn { flex: 1 1 auto; }
+}
+
+/* #13: below 768 the filters panel becomes a fixed bottom sheet — same markup,
+   same collapse trigger button; ≥768 it stays the inline collapse panel. */
+.filters-sheet-bar { display: none; }
+@media (max-width: 767.98px) {
+  #filters-panel.collapsing,
+  #filters-panel.collapse.show {
+    position: fixed;
+    left: 0; right: 0; bottom: 0; top: auto;
+    z-index: 1057;
+    /* Brief: a FULL-SCREEN filter sheet on phones. !important beats the inline
+       height Bootstrap sets during the collapse transition, so the sheet opens
+       at full height without a two-stage jump. */
+    height: calc(100dvh - 56px) !important;
+    margin: 0;
+    border-radius: 14px 14px 0 0;
+    box-shadow: 0 -10px 34px rgba(16, 24, 40, 0.22);
+  }
+  #filters-panel.collapse.show {
+    overflow-y: auto;
+    padding-bottom: env(safe-area-inset-bottom, 0px);  /* fix #11 */
+  }
+  .filters-sheet-bar {
+    display: flex; justify-content: space-between; align-items: center;
+    margin: -1rem -1rem 0.75rem;
+    padding: 0.6rem 1rem;
+    background: #fafbfc;
+    border-bottom: 1px solid var(--rcm-border);
+    border-radius: 14px 14px 0 0;
+    font-weight: 600;
+  }
+}
+
+/* #3: below 768 the case table becomes stacked cards — the brief forbids
+   horizontal scrolling for the main list on phones. Pure CSS over the same
+   markup, so HTMX swaps keep working unchanged. */
+@media (max-width: 767.98px) {
+  .case-table thead { display: none; }   /* sort/select-all live in the header; cards keep per-row checkboxes */
+  .case-table, .case-table tbody { display: block; width: 100%; }
+  .case-table tbody tr {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-areas:
+      "select id     status"
+      "title  title  title"
+      "age    age    date";
+    gap: 2px 8px;
+    align-items: center;
+    background: var(--rcm-pane-bg);
+    border: 1px solid var(--rcm-border);
+    border-radius: 10px;
+    padding: 10px 12px;
+    margin-bottom: 8px;
+  }
+  .case-table tbody tr > td {
+    background: transparent;
+    box-shadow: none;
+    border-bottom: 0;
+    padding: 2px 0;
+  }
+  .case-table tbody tr > td:nth-child(1) { grid-area: select; }
+  .case-table tbody tr > td:nth-child(2) { grid-area: id; }
+  .case-table tbody tr > td:nth-child(3) { grid-area: title; }
+  .case-table tbody tr > td:nth-child(4) { grid-area: status; justify-self: end; }
+  .case-table tbody tr > td:nth-child(5) { grid-area: age; }
+  .case-table tbody tr > td:nth-child(7) { grid-area: date; justify-self: end; }
+  /* Beat Bootstrap's .d-none so the card can show age band + record date. */
+  .case-table td.cell-age,
+  .case-table td.cell-record-date { display: block !important; }
+  .case-table .title-cell { max-width: none; white-space: normal; overflow: visible; text-overflow: clip; }
+  .case-table .cell-age, .case-table .cell-record-date {
+    font-size: 0.78rem;
+    color: var(--rcm-muted);
+    align-self: end;
+  }
+  .case-table .cell-age::before,
+  .case-table .cell-record-date::before {
+    content: attr(data-label) ": ";
+    font-size: 0.66rem;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+  }
+  .case-table tbody tr.empty-row { display: block; padding: 12px; }
+}
+
+/* #12: sticky save bar for the long case form on phones; normal block ≥768. */
+.form-actions { margin-top: 1.5rem; }
+@media (max-width: 767.98px) {
+  .case-form-page .form-actions {
+    position: sticky;
+    bottom: 0;
+    z-index: 5;
+    display: flex;
+    gap: 8px;
+    margin: 1.5rem -0.75rem 0;
+    padding: 10px 0.75rem calc(10px + env(safe-area-inset-bottom, 0px));
+    background: var(--rcm-pane-bg);
+    border-top: 1px solid var(--rcm-border);
+  }
+  .case-form-page .form-actions .btn { flex: 1 1 auto; }
+}
+
+/* #7: stack Edit/Delete vertically on phones so the taxonomy action columns
+   shrink (the table-responsive wrapper catches whatever still overflows).
+   !important is required to beat Bootstrap's .d-inline on the delete form. */
+@media (max-width: 575.98px) {
+  .taxonomy-page .cell-actions { white-space: normal; min-width: 96px; }
+  .taxonomy-page .cell-actions .btn { display: block !important; width: 100%; }
+  .taxonomy-page .cell-actions form { display: block !important; margin-top: 4px; }
+}
+
+/* #8: tighter cell padding so Username/Role/Active/Edit fit a 360 px phone. */
+@media (max-width: 575.98px) {
+  .user-table th, .user-table td { padding-inline: 0.35rem; }
+  .user-table .btn { white-space: nowrap; }
 }
 
 /* htmx request indicator */

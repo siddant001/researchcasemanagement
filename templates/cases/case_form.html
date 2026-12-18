@@ -43,10 +43,11 @@
       <div class="card-body">
         <h2 class="h6 text-muted text-uppercase mb-3">Standardised documentation</h2>
         <div class="row">
-          <div class="col-6 col-lg-3 mb-3">{{ form.age_group.label_tag }} {{ form.age_group }} {{ form.age_group.errors }}</div>
-          <div class="col-3 col-lg-2 mb-3">{{ form.record_month.label_tag }} {{ form.record_month }} {{ form.record_month.errors }}</div>
-          <div class="col-3 col-lg-2 mb-3">{{ form.record_year.label_tag }} {{ form.record_year }} {{ form.record_year.errors }}</div>
-          <div class="col-6 col-lg-5 mb-3">{{ form.source_type.label_tag }} {{ form.source_type }} {{ form.source_type.errors }}</div>
+          {# Phase 4 #12: on phones the age band and source take a full row and month+year share one row, instead of four cramped col-3/col-6 selects. #}
+          <div class="col-12 col-lg-3 mb-3">{{ form.age_group.label_tag }} {{ form.age_group }} {{ form.age_group.errors }}</div>
+          <div class="col-6 col-lg-2 mb-3">{{ form.record_month.label_tag }} {{ form.record_month }} {{ form.record_month.errors }}</div>
+          <div class="col-6 col-lg-2 mb-3">{{ form.record_year.label_tag }} {{ form.record_year }} {{ form.record_year.errors }}</div>
+          <div class="col-12 col-lg-5 mb-3">{{ form.source_type.label_tag }} {{ form.source_type }} {{ form.source_type.errors }}</div>
           <div class="col-6 col-lg-4 mb-3">{{ form.setting.label_tag }} {{ form.setting }} {{ form.setting.errors }}</div>
           <div class="col-6 col-lg-8 mb-3">{{ form.consent_status.label_tag }} {{ form.consent_status }} {{ form.consent_status.errors }}</div>
           <div class="col-12 mb-3">
@@ -85,7 +86,8 @@
         <div class="row">
           {% for field in form %}
             {% if field.name|slice:":4" == "var_" %}
-            <div class="col-6 col-lg-3 mb-3">
+            {# Phase 4 #12: stack the variable inputs on phones instead of two-up squinting. #}
+            <div class="col-12 col-md-6 col-lg-3 mb-3">
               {{ field.label_tag }} {{ field }} {{ field.errors }}
             </div>
             {% endif %}
@@ -109,7 +111,8 @@
       </div>
     </div>
 
-    <div class="mb-4">
+    {# Phase 4 #12: sticky save bar below 768 (CSS) — the submit button is reachable without scrolling the whole form. #}
+    <div class="form-actions">
       <button type="submit" class="btn btn-accent">{% if case %}Save changes{% else %}Register case (Draft){% endif %}</button>
       <a class="btn btn-outline-secondary" href="{% url 'cases:list' %}">Cancel</a>
     </div>

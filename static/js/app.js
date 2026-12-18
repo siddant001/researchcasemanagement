@@ -53,7 +53,21 @@
       document.body.classList.toggle("mobile-detail", has);
     }
 
+    // ---- Mobile filter sheet (Phase 4 #13) ------------------------------
+    // With active filters the server renders #filters-panel already open; as a
+    // fixed bottom sheet that would cover the list after every search/HTMX
+    // swap, so below 768 we start closed — the Filters button opens the sheet.
+    function collapseFiltersOnMobile() {
+      if (window.innerWidth >= 768) { return; }
+      var panel = document.getElementById("filters-panel");
+      if (panel && panel.classList.contains("show")) {
+        panel.classList.remove("show");
+      }
+    }
+    collapseFiltersOnMobile();
+
     document.addEventListener("htmx:afterSwap", function (evt) {
+      collapseFiltersOnMobile();
       var t = evt.target;
       if (t && t.id === "right-pane" && t.querySelector(".detail-inner")) {
         detailPushed = true;

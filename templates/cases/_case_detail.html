@@ -59,6 +59,8 @@
       </div>
     </div>
     {% if variable_values %}
+    {# Phase 4 #17: safety wrapper so long variable names can never push the pane wide. #}
+    <div class="table-responsive">
     <table class="table table-sm variables-table mt-2 mb-0">
       <thead><tr><th>Variable</th><th>Value</th></tr></thead>
       <tbody>
@@ -67,6 +69,7 @@
         {% endfor %}
       </tbody>
     </table>
+    </div>
     {% endif %}
   </div>
 
