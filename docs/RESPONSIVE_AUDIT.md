@@ -124,8 +124,8 @@ dark support stays deferred (brief: only "if simple").
 Intentionally **not** fixed yet (later phases, unchanged): #1 navbar at 1024 (Phase 3),
 #3 mobile case cards + #7/#8 table wrappers (Phase 4), #4/#5 mobile one-pane flow (Phase 3),
 #11–#17 (Phase 3–5). At 360 the taxonomy/users tables still overflow as documented —
-their Phase 4 wrappers come later. (Phase 3 has since fixed #1/#4/#5/#11 — see the
-Phase 3 section below.)
+their Phase 4 wrappers come later. (Phase 3 has since fixed #1/#4/#5/#11, Phase 4
+#3/#7/#8/#12/#13/#15/#16/#17 — see the sections below.)
 
 ---
 
@@ -161,8 +161,47 @@ logged in as `demo.admin`) as described below.
 | Overflow sweep | 360/390/768/1024/1200/1366/2560 × 7 pages | — | no page-level overflow anywhere; taxonomy (499) and users (528) still overflow at 360/390 — documented Phase 4 findings #7/#8 |
 | Console errors | all steps | — | none |
 
-## Intentionally not fixed yet (Phase 4+, unchanged)
+## Intentionally not fixed yet (Phase 5+)
 
-#3 mobile case cards, #7/#8 `table-responsive` wrappers + phone table declutter,
-#12 sticky save bar, #13 mobile filter sheet, #14 touch targets (Phase 5),
-#15–#17 table wrappers. `prefers-color-scheme` dark stays deferred.
+#14 touch targets (left-pane filter rows, chips, ×-buttons — Phase 5).
+`prefers-color-scheme` dark stays deferred (brief: only "if simple"). Performance
+follow-ups (Alpine 45 KB, cache headers) and Lighthouse/print verification are Phase 6/7.
+
+---
+
+# Phase 4 — tables, cards & forms (COMPLETED 2026-12-18)
+
+Findings #3, #7, #8, #12, #13, #15, #16 and #17 are fixed. Tests re-run after the changes:
+**65/65 passed**. All fixes verified live (headless Chromium against the seeded local
+instance, logged in as `demo.admin`) — **45/45 sweep checks passed**, no page-level
+overflow at 360/390/768/1366, no console errors. Code commit: `13b51a5`.
+
+## What changed
+
+| Fix | File(s) | Change |
+|---|---|---|
+| #3 mobile case cards | `static/css/app.css` | Below 768 the case table renders as stacked cards — pure CSS over the same markup so HTMX swaps keep working: `thead` hidden, each `tbody` row becomes a grid card (checkbox · Case ID · status badge on line 1, full-width wrapped title on line 2, age band + record date with `::before` "Age band:"/"Record date:" labels on line 3). `display:block !important` beats Bootstrap's `d-none` for the two meta cells, so the brief's "no horizontal scroll for the main list on phones" holds. |
+| #7 taxonomy overflow | `templates/cases/taxonomy_home.html`, `static/css/app.css` | All three taxonomy tables wrapped in `table-responsive` (the variables table had none — doc 499 > 390). Below 576 Edit/Delete stack vertically inside the action cell (`.cell-actions .btn` → `display:block`, delete form un-inlined with `!important` against Bootstrap `.d-inline`), shrinking the `text-nowrap` column that caused the overflow. |
+| #8 users overflow | `templates/accounts/user_list.html`, `static/css/app.css` | User table wrapped in `table-responsive`; Name and Last login hidden below 768 (`d-none d-md-table-cell`), tighter cell padding below 576. Username/Role/Active/Edit now fit a 360 px phone (doc 528 → 360). |
+| #12 sticky save bar | `templates/cases/case_form.html`, `static/css/app.css` | The actions row lives in `.form-actions`: sticky to the viewport bottom on the case form below 768 (with `env(safe-area-inset-bottom)` padding), buttons share the row equally; ≥768 it stays a normal block. On phones the age band and source take a full row, month + year share one row instead of four cramped `col-3` selects, and variable inputs stack `col-12 col-md-6 col-lg-3` instead of two-up squinting. |
+| #13 mobile filter sheet | `templates/cases/_case_table.html`, `static/css/app.css`, `static/js/app.js` | Below 768 the filters panel opens as a fixed full-screen bottom sheet (`position:fixed; bottom:0; height:calc(100dvh - 56px) !important` — `!important` beats the inline height Bootstrap sets mid-transition, so it opens at full height in one step) with a new header/close bar inside the panel; ≥768 the same markup stays the inline collapse panel and the bar is hidden. `app.js` starts the sheet closed on load and after every HTMX swap when arriving with active filters (`?status=…` deep links must not cover the list on phones). |
+| #15 search row wrap | `static/css/app.css` | Below 576 the search input group wraps: icon + input on line one, Filters + Search share line two — nothing competes for 330 px and the placeholder is readable again. |
+| #16 dashboard tables | `templates/dashboard/dashboard.html` | Frequency, variable and descriptive-statistics card tables all wrapped in `table-responsive` (5 wrappers) — they fit today but were one long theme name away from overflowing. |
+| #17 detail variables table | `templates/cases/_case_detail.html` | The variables table in the detail pane got a `table-responsive` safety wrapper for long variable names below 992. |
+
+## Live verification evidence (headless Chromium, 360×780 unless noted)
+
+| Check | Before | After |
+|---|---|---|
+| Overflow sweep, 360/390 × workspace, taxonomy, users, new case, dashboard | taxonomy 499 > 390, users 528 > 390 (Phase 1); case table 551 px wide inside its card (#3) | doc = viewport on every page at both widths; card content scroll 316 ≤ 360 |
+| #3 case list | table rows, IDs wrapping over 3 lines | `thead` `display:none`; rows render as grid cards (radius 10 px); age band + record date visible with uppercase `::before` labels |
+| #13 filter sheet | inline collapse panel, 8 controls in cramped `col-6`/`col-3` | opens as a fixed bottom sheet (pos fixed, bottom 0, top 56 on a 780 px viewport), header bar visible, × closes it; `?status=DRAFT` deep link starts closed and still filters |
+| #12 save bar | submit reachable only after scrolling the whole form | sticky at the viewport bottom mid-scroll (rect bottom 780 = viewport height); age band renders `col-12` |
+| #8 users | 6 columns, doc 528 | Name/Last login `display:none`, doc 360 |
+| #15 search row | three controls compete for 330 px | group wraps — Filters/Search buttons on the second line |
+| Regression: Phase 3 flow | — | detail still opens full-screen with `has-detail` + back bar (doc 360); at 768 the list stays a real table with secondary columns hidden and filters stay inline (no sheet header); at 1366 table rows intact, themes column shown, form actions static |
+| Console errors | — | none |
+
+> Note: the local sweep depends on `scripts/download_vendor.py` (Bootstrap/HTMX/Alpine/Chart
+> are pinned and fetched, not committed). Running the sweep without those assets 404s the
+> vendor files and shows the pre-Phase-2 layout — re-run the script first.
