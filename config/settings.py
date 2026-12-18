@@ -54,6 +54,11 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
+    # Phase 6: compress dynamic (template) responses for production. WhiteNoise
+    # below already serves static assets pre-compressed; responses that already
+    # carry a Content-Encoding header are skipped by GZipMiddleware, so nothing
+    # is compressed twice.
+    "django.middleware.gzip.GZipMiddleware",
     "whitenoise.middleware.WhiteNoiseMiddleware",
     "axes.middleware.AxesMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",

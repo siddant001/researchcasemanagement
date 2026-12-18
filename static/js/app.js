@@ -117,17 +117,4 @@
       }, 6000);
     });
   });
-
-  // ---- Alpine (CSP build) components -----------------------------------
-  // Registered before Alpine boots (app.js loads before the CSP build).
-  document.addEventListener("alpine:init", function () {
-    if (!window.Alpine) { return; }
-    window.Alpine.data("filterPanel", function () {
-      return {
-        open: false,
-        toggle: function () { this.open = !this.open; },
-        close: function () { this.open = false; }
-      };
-    });
-  });
 })();

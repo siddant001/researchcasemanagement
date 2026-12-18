@@ -30,7 +30,7 @@ in this repository. Data in any demo deployment is 100% synthetic (see `seed_dem
 ## Tech stack (as agreed — see docs/TECHNICAL_PROPOSAL.md for justification)
 
 - Python 3.12, Django 5.2 LTS, PostgreSQL (full-text search + `pg_trgm`)
-- Server-rendered Django templates + HTMX + Alpine.js (CSP build) + Bootstrap 5
+- Server-rendered Django templates + HTMX + Bootstrap 5 (Alpine.js removed in Phase 6 — nothing used it, 45 KB saved on every page)
 - Chart.js inside Django — one app, one login, one permission system
 - Gunicorn + WhiteNoise (JS/CSS served from the app itself — no CDN, no third-party calls)
 - django-simple-history (per-record change history), django-axes (login lockout)
@@ -111,7 +111,7 @@ accounts/      Custom user model + roles, login, admin-only user management
 cases/         ResearchCase + classification system, ID allocation, search, views, templates
 dashboard/     Aggregations, Chart.js views, CSV/JSON exports, print report
 templates/     Three-pane workspace and all other pages
-static/        App CSS/JS + vendored Bootstrap/HTMX/Alpine/Chart.js (served from the app)
+static/        App CSS/JS + vendored Bootstrap/HTMX/Chart.js (served from the app)
 tests/         pytest suite (65 tests)
 docs/          Architecture, deployment, user manual, technical proposal, demo script
 ```

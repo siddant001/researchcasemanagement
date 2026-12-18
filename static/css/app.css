@@ -59,6 +59,22 @@ body.app-shell {
 }
 .role-badge { background: rgba(20, 184, 166, 0.25); color: #5eead4; margin-left: 4px; }
 
+/* Phase 7 (Lighthouse a11y): Bootstrap's outline-secondary text (#6c757d) is
+   4.3:1 on the app background — under the 4.5:1 WCAG AA threshold. Gray-600
+   (#5c636a) passes on every background the buttons sit on (5.6:1 here, 6.1:1
+   on white). Hover/active states are untouched. */
+.btn-outline-secondary { --bs-btn-color: #5c636a; }
+
+/* Phase 7 (Lighthouse a11y): the "manage" link next to the Collections heading
+   rendered at 10.5 px in Bootstrap's primary blue (#0d6efd, 4.3:1 on the pane
+   background). Same size as its heading, darker blue (6.2:1). */
+.left-heading a.small { font-size: 0.75rem; color: #0a58ca; }
+
+/* Phase 7 (Lighthouse a11y): keep every piece of UI text ≥ 12 px. Bootstrap
+   badges render at 0.75em (≈10 px inside the dense table/panes); a fixed
+   0.75rem keeps them legible everywhere. */
+.badge { font-size: 0.75rem; }
+
 /* ---------- Messages ---------- */
 .message-stack { margin-top: 8px; }
 .alert-sm { padding: 0.4rem 0.75rem; font-size: 0.85rem; }
@@ -112,7 +128,7 @@ body.app-shell {
 /* ---------- Left pane ---------- */
 .left-section { margin-bottom: 18px; }
 .left-heading {
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   text-transform: uppercase;
   letter-spacing: 0.8px;
   color: var(--rcm-muted);
@@ -129,7 +145,7 @@ body.app-shell {
 .filter-list a:hover { color: var(--rcm-accent-dark); }
 .count-badge {
   background: #e7eaee; color: #4b5563; border-radius: 10px;
-  font-size: 0.7rem; padding: 1px 7px; margin-left: 6px; white-space: nowrap;
+  font-size: 0.75rem; padding: 1px 7px; margin-left: 6px; white-space: nowrap;
 }
 .collection-tree, .collection-tree ul { list-style: none; margin: 0; padding-left: 0; font-size: 0.86rem; }
 .collection-tree ul { padding-left: 16px; border-left: 1px dashed var(--rcm-border); margin-left: 5px; }
@@ -157,7 +173,7 @@ body.app-shell {
 .case-table { font-size: 0.85rem; }
 .case-table thead th {
   position: sticky; top: 0; background: #fafbfc; z-index: 1;
-  font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.5px; color: var(--rcm-muted);
+  font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.5px; color: var(--rcm-muted);
   border-bottom: 1px solid var(--rcm-border);
 }
 .case-table thead th a { color: inherit; text-decoration: none; }
@@ -181,12 +197,12 @@ body.app-shell {
 .detail-inner { font-size: 0.88rem; }
 .detail-case-id { color: var(--rcm-accent-dark); font-weight: 700; letter-spacing: 0.4px; }
 .detail-heading {
-  font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.8px;
+  font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.8px;
   color: var(--rcm-muted); margin: 16px 0 6px; font-weight: 700;
 }
 .field-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .field { display: flex; flex-direction: column; gap: 1px; }
-.field-label { font-size: 0.7rem; color: var(--rcm-muted); text-transform: uppercase; letter-spacing: 0.4px; }
+.field-label { font-size: 0.75rem; color: var(--rcm-muted); text-transform: uppercase; letter-spacing: 0.4px; }
 .detail-summary { white-space: pre-wrap; background: #fafbfc; border: 1px solid var(--rcm-border); border-radius: 8px; padding: 8px 10px; font-size: 0.86rem; }
 .variables-table { font-size: 0.82rem; }
 .record-list { list-style: none; padding: 0; margin: 0; }
@@ -231,7 +247,7 @@ body.app-shell {
   flex-shrink: 0; border-top: 1px solid var(--rcm-border);
   padding: 8px 16px;
   padding-bottom: calc(8px + env(safe-area-inset-bottom, 0px));  /* fix #11 */
-  font-size: 0.72rem; color: var(--rcm-muted);
+  font-size: 0.75rem; color: var(--rcm-muted);
   display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap;
   background: var(--rcm-pane-bg);
 }
@@ -361,7 +377,7 @@ body.app-shell {
   .case-table .cell-age::before,
   .case-table .cell-record-date::before {
     content: attr(data-label) ": ";
-    font-size: 0.66rem;
+    font-size: 0.75rem;
     text-transform: uppercase;
     letter-spacing: 0.4px;
   }
@@ -398,6 +414,42 @@ body.app-shell {
 @media (max-width: 575.98px) {
   .user-table th, .user-table td { padding-inline: 0.35rem; }
   .user-table .btn { white-space: nowrap; }
+}
+
+/* ---------- Phase 5 (#14): touch targets ≥ 44×44 px ----------
+   Apple HIG/Material both ask for ≥44 px tap targets; the original rows,
+   chips and ×-buttons measured 24–28 px. The rules below apply ONLY when the
+   primary input is touch (pointer: coarse), so the compact mouse/desktop
+   visuals stay byte-for-byte as before. Rows and buttons grow into real
+   44 px hit boxes (no overlapping pseudo-elements, so taps stay unambiguous);
+   the smallest link in a list stretches to the full row height. */
+@media (pointer: coarse) {
+  /* Left-pane rows: themes, constructs, saved searches (incl. in the drawer).
+     No vertical padding — the link stretches to fill the whole 44 px row, so
+     every pixel of the row belongs to its hit target. */
+  .filter-list li { min-height: 44px; padding: 0 8px; }
+  .filter-list li > a { align-self: stretch; display: flex; align-items: center; min-height: 44px; }
+  /* Collections tree links (left pane + taxonomy page). */
+  .collection-tree a { min-height: 44px; padding: 8px 6px; }
+  /* Interactive chips: tag clouds in the left pane and on the taxonomy page.
+     The decorative chips in the detail pane (.chip-stack) and table stay compact. */
+  .tag-cloud .chip { min-height: 44px; padding: 6px 14px; }
+  /* Small text "×"/"delete" buttons become 44×44 hit boxes; the glyph stays
+     centered. Bootstrap's p-0 (!important) keeps their padding at 0, so the
+     visual footprint grows only as far as the row can absorb it. */
+  .saved-search-row .btn,
+  .tag-cloud .chip .btn,
+  .note-item .note-meta .btn {
+    min-width: 44px;
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  /* The small quick-add / save actions in the left pane also get a comfortable
+     height (their row is not a text list item). */
+  .collection-quick-add .btn,
+  .saved-search-save .btn { min-height: 44px; }
 }
 
 /* htmx request indicator */

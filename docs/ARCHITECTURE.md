@@ -8,7 +8,7 @@ All diagrams are Mermaid and render on GitHub.
 ```mermaid
 flowchart TB
     subgraph Browser["Researcher's browser"]
-        UI["Three-pane workspace<br/>HTMX + Alpine.js + Bootstrap 5<br/>Chart.js (dashboard)"]
+        UI["Three-pane workspace<br/>HTMX + Bootstrap 5<br/>Chart.js (dashboard)"]
     end
 
     subgraph Railway["Railway project"]
@@ -39,8 +39,9 @@ Key decisions:
 
 - **One process, one login, one permission system.** The dashboard is a Django view, not a
   separate Streamlit app — dashboard counts obey the same visibility rules as lists and exports.
-- **All dynamic behaviour is server-rendered HTML swapped by HTMX**; Alpine (CSP build) and
-  Bootstrap handle small UI interactions. Chart.js receives server-computed aggregates as JSON
+- **All dynamic behaviour is server-rendered HTML swapped by HTMX**; Bootstrap handles small UI
+  interactions (Alpine.js was removed in the responsive Phase 6 review — 45 KB on every page for a
+  component nothing used). Chart.js receives server-computed aggregates as JSON
   (`json_script`) — no analytics leave the deployment.
 - **PostgreSQL is required in production** for full-text search, `pg_trgm` typo tolerance and
   the trigram GIN indexes (created by migration `cases/0002`). On non-PostgreSQL backends the

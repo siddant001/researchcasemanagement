@@ -2,14 +2,14 @@
 """Fetch the pinned front-end vendor libraries into static/vendor/.
 
 The platform serves ALL JS/CSS from itself (no CDN at runtime, strict CSP).
-These five files are vendored once — at Railway build time (wired into
+These four files are vendored once — at Railway build time (wired into
 railway.json) or locally via `python scripts/download_vendor.py`.
 
 Every file has a pinned version and a SHA-256 checksum; the script refuses
-to accept a download whose hash does not match.
+ to accept a download whose hash does not match.
 
 The sourceMappingURL comments are stripped so WhiteNoise's manifest storage
-does not try to resolve source-map files we do not ship.
+ does not try to resolve source-map files we do not ship.
 """
 import hashlib
 import re
@@ -34,11 +34,6 @@ FILES = [
         "js/htmx.min.js",
         "https://cdn.jsdelivr.net/npm/htmx.org@1.9.12/dist/htmx.min.js",
         "449317ade7881e949510db614991e195c3a099c4c791c24dacec55f9f4a2a452",
-    ),
-    (
-        "js/alpine-csp.min.js",
-        "https://cdn.jsdelivr.net/npm/@alpinejs/csp@3.14.1/dist/cdn.min.js",
-        "40f00d7aaa543eabd17c3a0f79ce2ac62e6be17caa9564527c20ec39152bb157",
     ),
     (
         "js/chart.umd.js",

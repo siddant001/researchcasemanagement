@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="robots" content="noindex">
+  <meta name="description" content="Internal research case management platform for anonymised psychological case records — workspace, taxonomy, validation workflow and descriptive statistics.">
   <title>{% block title %}Research Case Management{% endblock %} — Thinkaastra RCIRS</title>
   <link rel="icon" href="{% static 'favicon.svg' %}" type="image/svg+xml">
   <link rel="stylesheet" href="{% static 'vendor/css/bootstrap.min.css' %}">
@@ -15,7 +16,7 @@
      expand-lg layout overflowed by 72 px and clipped the logout dropdown. -->
 <nav class="topbar navbar navbar-expand-xl" data-bs-theme="dark">
   <div class="container-fluid">
-    <a class="navbar-brand d-flex align-items-center gap-2" href="{% url 'cases:list' %}">
+    <a class="navbar-brand d-flex align-items-center gap-2" href="{% url 'cases:list' %}" aria-label="Research Case Manager — open the workspace">
       <svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><rect width="26" height="26" rx="6" fill="#14b8a6"/><path d="M7 8h12M7 13h12M7 18h8" stroke="#0f172a" stroke-width="2" stroke-linecap="round"/></svg>
       <span class="brand-text d-none d-xl-inline">Research Case Manager</span>
     </a>
@@ -84,7 +85,6 @@
 <script src="{% static 'vendor/js/bootstrap.bundle.min.js' %}" defer></script>
 <script src="{% static 'vendor/js/htmx.min.js' %}" defer></script>
 <script src="{% static 'js/app.js' %}" defer></script>
-<script src="{% static 'vendor/js/alpine-csp.min.js' %}" defer></script>
 {% block extra_js %}{% endblock %}
 </body>
 </html>
