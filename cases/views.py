@@ -13,7 +13,8 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
 from django.core.paginator import Paginator
-from django.db.models import Count, Q
+from django.db import IntegrityError
+from django.db.models import Count, ProtectedError, Q
 from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -42,7 +43,12 @@ from .models import (
     Theme,
     VariableDefinition,
 )
-from .services import build_case_queryset, build_csv_response, build_json_response
+from .services import (
+    _safe_int,
+    build_case_queryset,
+    build_csv_response,
+    build_json_response,
+)
 
 PER_PAGE = 25
 
@@ -86,6 +92,9 @@ def _left_pane_context(user) -> dict:
 
 
 def _get_visible_case(user, pk) -> ResearchCase:
+    pk = _safe_int(pk)  # oversized/garbage ids from the URL must 404, not raise DataError
+    if pk is None:
+        raise Http404("No such case.")
     case = ResearchCase.visible_to(user).filter(pk=pk).select_related("created_by", "validated_by").first()
     if case is None:
         raise Http404("No such case.")
@@ -142,8 +151,8 @@ def case_list(request):
         "applied_filters": applied,
         **_left_pane_context(request.user),
     }
-    case_pk = request.GET.get("case")
-    if case_pk:
+    case_pk = _safe_int(request.GET.get("case"))
+    if case_pk is not None:
         case = ResearchCase.visible_to(request.user).filter(pk=case_pk).first()
         if case:
             context["selected_case"] = case
@@ -344,7 +353,8 @@ def note_add(request, pk):
 @require_POST
 def note_delete(request, pk, note_pk):
     case = _get_visible_case(request.user, pk)
-    note = case.notes.filter(pk=note_pk).first()
+    note_pk = _safe_int(note_pk)
+    note = case.notes.filter(pk=note_pk).first() if note_pk is not None else None
     if note and (request.user.can_soft_delete or note.author_id == request.user.id):
         note.delete()
         log_action(request, action="NOTE_DELETE", target_type="note", target_id=note_pk,
@@ -365,7 +375,11 @@ def bulk_tag(request):
         messages.error(request, "Bulk tagging failed: invalid input.")
         return redirect("cases:list")
 
-    ids = [int(v) for v in form.cleaned_data["selected"].split(",") if v.strip().isdigit()]
+    ids = []
+    for v in form.cleaned_data["selected"].split(","):
+        pk = _safe_int(v)
+        if pk is not None and pk > 0:
+            ids.append(pk)
     names = [t.strip().lower() for t in form.cleaned_data["tags_text"].split(",") if t.strip()]
     if not ids or not names:
         messages.error(request, "Select at least one case and one tag.")
@@ -432,9 +446,11 @@ def saved_search_create(request):
 @login_required
 @require_POST
 def saved_search_delete(request, pk):
-    search = SavedSearch.objects.filter(pk=pk, owner=request.user).first()
-    if search:
-        search.delete()
+    pk = _safe_int(pk)
+    if pk is not None:
+        search = SavedSearch.objects.filter(pk=pk, owner=request.user).first()
+        if search:
+            search.delete()
     return redirect("cases:list")
 
 
@@ -468,7 +484,7 @@ def taxonomy_home(request):
 def taxonomy_add(request, kind):
     if kind not in TAXONOMY_KINDS:
         raise Http404("Unknown taxonomy type.")
-    model, form_class, label = TAXONOMY_KINDS[kind]
+    _model, form_class, label = TAXONOMY_KINDS[kind]
     if request.method == "POST":
         form = form_class(request.POST)
         if form.is_valid():
@@ -489,8 +505,11 @@ def taxonomy_add(request, kind):
 def taxonomy_edit(request, kind, pk):
     if kind not in TAXONOMY_KINDS:
         raise Http404("Unknown taxonomy type.")
-    model, form_class, label = TAXONOMY_KINDS[kind]
-    obj = get_object_or_404(model, pk=pk)
+    pk = _safe_int(pk)
+    if pk is None:
+        raise Http404("Unknown taxonomy type.")
+    _model, form_class, label = TAXONOMY_KINDS[kind]
+    obj = get_object_or_404(_model, pk=pk)
     if request.method == "POST":
         form = form_class(request.POST, instance=obj)
         if form.is_valid():
@@ -509,6 +528,9 @@ def taxonomy_edit(request, kind, pk):
 def taxonomy_delete(request, kind, pk):
     if kind not in TAXONOMY_KINDS:
         raise Http404("Unknown taxonomy type.")
+    pk = _safe_int(pk)
+    if pk is None:
+        raise Http404("Unknown taxonomy type.")
     model, _form_class, label = TAXONOMY_KINDS[kind]
     obj = get_object_or_404(model, pk=pk)
     try:
@@ -516,7 +538,7 @@ def taxonomy_delete(request, kind, pk):
         obj.delete()
         log_action(request, action="TAXONOMY_CHANGE", target_type=kind, target_id=pk, detail=f"{label} '{name}' deleted")
         messages.success(request, f"{label} '{name}' deleted.")
-    except Exception:
+    except (ProtectedError, IntegrityError, ValueError):
         messages.error(
             request,
             f"This {label.lower()} is referenced by existing case values and cannot be deleted. "
@@ -584,7 +606,7 @@ def export_cases_json(request):
         "filters": applied,
         "total": qs.count(),
         "cases": [
-            dict(zip([h.lower().replace(" ", "_") for h in EXPORT_HEADER], row))
+            dict(zip([h.lower().replace(" ", "_") for h in EXPORT_HEADER], row, strict=False))
             for row in _case_rows(qs)
         ],
     }
