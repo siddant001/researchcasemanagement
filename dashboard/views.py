@@ -53,8 +53,8 @@ def dashboard(request):
 
 @login_required
 def report_print(request):
-    qs, applied, scope = _scoped_queryset(request)
-    stats = collect_dashboard_stats(qs)
+    _qs, _applied, scope = _scoped_queryset(request)
+    stats = collect_dashboard_stats(_qs)
     return render(request, "dashboard/report_print.html", {
         "stats": stats,
         "scope": scope,

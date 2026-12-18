@@ -7,7 +7,7 @@ exports and HTMX partials.
 from __future__ import annotations
 
 import statistics
-from typing import Iterable
+from collections.abc import Iterable
 
 from django.db.models import Count
 

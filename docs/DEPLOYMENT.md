@@ -101,7 +101,7 @@ Either way, verify restores on a scratch database at least once before relying o
 
 | Symptom | Likely cause / fix |
 |---|---|
-| Deploy fails at `collectstatic` | missing env vars — `SECRET_KEY` has a dev default, but check build logs; static errors show a missing file reference |
+| Deploy fails at `collectstatic` | missing env vars — `SECRET_KEY` is REQUIRED when DEBUG=False — the app now refuses to boot without it (check deploy logs for the ImproperlyConfigured message); static errors show a missing file reference |
 | `health/` returns 503 | `DATABASE_URL` wrong or Postgres service not running in the same project |
 | Extension error on migrate | run `CREATE EXTENSION IF NOT EXISTS pg_trgm;` manually via `railway run psql "$DATABASE_URL"` |
 | Login always blocked | axes lockout — unlock via Django admin (Access attempts) or `AXES_ENABLED=False` temporarily |

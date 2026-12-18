@@ -79,9 +79,11 @@ For a quick look without PostgreSQL (search falls back to `icontains`; FTS/trigr
 on PostgreSQL — the way it is deployed):
 
 ```bash
-DATABASE_URL=sqlite:///db.sqlite3 python manage.py migrate
-DATABASE_URL=sqlite:///db.sqlite3 python manage.py seed_demo
-DATABASE_URL=sqlite:///db.sqlite3 python manage.py runserver
+# DEBUG=True keeps the disposable sqlite workflow zero-config; any real
+# deployment (DEBUG=False) requires SECRET_KEY in the environment.
+DATABASE_URL=sqlite:///db.sqlite3 DEBUG=True python manage.py migrate
+DATABASE_URL=sqlite:///db.sqlite3 DEBUG=True python manage.py seed_demo
+DATABASE_URL=sqlite:///db.sqlite3 DEBUG=True python manage.py runserver
 ```
 
 ## Tests
@@ -91,7 +93,8 @@ pip install -r requirements.txt
 DATABASE_URL=sqlite:///db.sqlite3 python -m pytest
 ```
 
-65 tests cover: Case ID sequence/uniqueness, the role permission matrix (server-side), the
+170 tests cover: Case ID sequence/uniqueness, the role permission matrix (server-side), the
+security regression suite (fuzzing, lockout, audit trail, SECRET_KEY hardening), the
 validation workflow, anonymity warnings, search + every filter, exports (including CSV
 formula-injection guard), soft delete, bulk tagging, saved searches and the health endpoint.
 On a machine with PostgreSQL the same suite exercises the real FTS/trigram code path.

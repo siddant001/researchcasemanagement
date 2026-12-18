@@ -65,7 +65,7 @@ def main() -> int:
         print(f"downloading: {relative}")
         for attempt in range(1, 4):
             try:
-                with urllib.request.urlopen(url, timeout=60) as response:  # noqa: S310 — pinned https URL
+                with urllib.request.urlopen(url, timeout=60) as response:  # bandit B310 accepted (pinned https, build-time)
                     payload = response.read()
                 if sha256(payload) != expected_hash:
                     raise ValueError(f"checksum mismatch for {url}")
