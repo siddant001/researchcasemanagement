@@ -3,6 +3,9 @@
 Tests run against a disposable database. On a machine with PostgreSQL the
 real FTS/trigram code path is exercised; on sqlite the search fallback runs
 instead (documented in README — production always uses PostgreSQL).
+
+NOTE: the test-process SECRET_KEY is set in the ROOT conftest.py — it must
+exist before pytest-django imports Django settings (SA-001 fail-fast).
 """
 import pytest
 
@@ -52,9 +55,10 @@ def case_factory(db):
     """Create a real case through the ID allocation service."""
 
     def _make(owner, status=None, title="Synthetic test case", **kwargs):
+        from django.utils import timezone
+
         from cases.models import ResearchCase
         from cases.services import allocate_case_id
-        from django.utils import timezone
 
         defaults = {
             "title": title,

@@ -1,7 +1,8 @@
 """Case ID generation: format, sequence and uniqueness."""
+from django.utils import timezone
+
 from cases.models import CaseIDCounter, ResearchCase
 from cases.services import allocate_case_id
-from django.utils import timezone
 
 
 def test_ids_are_sequential_and_unique(intern, case_factory):

@@ -75,7 +75,7 @@ def test_sort_whitelist(researcher, case_factory):
     qs, applied = build_case_queryset(researcher, {"sort": "title"})
     assert applied["sort"] == "title"
     assert [c.title for c in qs] == sorted(c.title for c in qs)
-    qs2, applied2 = build_case_queryset(researcher, {"sort": "password; DROP"})
+    _qs2, applied2 = build_case_queryset(researcher, {"sort": "password; DROP"})
     assert "sort" not in applied2  # rejected
 
 
@@ -90,6 +90,7 @@ def test_list_view_renders_search(researcher, client, case_factory):
 def test_htmx_middle_partial(researcher, client, case_factory):
     case_factory(researcher)
     client.force_login(researcher)
-    response = client.get(reverse("cases:list"), {"q": "record"}, HTTP_HX_REQUEST="true", HTTP_HX_TARGET="middle-pane-content")
+    response = client.get(reverse("cases:list"), {"q": "record"},
+                          HTTP_HX_REQUEST="true", HTTP_HX_TARGET="middle-pane-content")
     assert response.status_code == 200
     assert b"<html" not in response.content.lower()  # partial, not the full shell
